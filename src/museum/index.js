@@ -160,7 +160,10 @@ function start() {
   const canvas = $('#stage'), small = Math.min(innerWidth, innerHeight) < 600 || matchMedia('(pointer: coarse)').matches;
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, small ? 1.6 : 2));
+  // the graphics chip inside an ordinary laptop or tablet starts with a picture it can move smoothly, rather than finding it by stuttering
+  const chip = (() => { const gl = renderer.getContext(), x = gl.getExtension('WEBGL_debug_renderer_info'); return String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER)); })();
+  const most = /intel|uhd|iris|mali|adreno|powervr|swiftshader|basic render/i.test(chip) ? 1.6e6 : 4.5e6; let sharp = 1;
+  const sharpness = () => renderer.setPixelRatio(Math.max(0.6, Math.min(devicePixelRatio, small ? 1.6 : 2, Math.max(0.9, Math.sqrt(most / (innerWidth * innerHeight)))) * sharp)); sharpness();
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.toneMapping = THREE.NeutralToneMapping;
 
@@ -305,7 +308,7 @@ function start() {
   /* camera: whatever is being visited always fits between the buttons */
   const look = new THREE.Vector3(), eye = new THREE.Vector3(), lookNow = new THREE.Vector3(), eyeNow = new THREE.Vector3();
   const shift = new THREE.Vector2(), shiftNow = new THREE.Vector2();
-  function resize() {
+  function resize() { sharpness();
     const w = innerWidth, h = innerHeight, hall = now === HALL, narrow = w <= 700;
     const tall = w / h < 0.8; HALL.view = tall ? TALL_VIEW : WIDE_VIEW;
     exhibits.forEach((e) => { const [x, z] = SPOTS[e.id].slice(tall ? 4 : 2); e.root.position.set(x, 0, z); e.rug.position.set(x, 0.004 + e.nth * 0.003, z + 0.3); });
@@ -359,7 +362,7 @@ function start() {
     if (preparing) { preparing = false; return; } // that pause was ours, not a slow machine
     if (document.hidden || dt > 0.9 || time < 1 || cuts > 4) return;
     crawl = dt > 1 / 15 ? crawl + 1 : 0; if (dt < 0.25) { frames++; spent += dt; } if (frames < 50 && crawl < 7) return; // a real crawl is put right at once
-    if (crawl >= 7 || (cuts < 3 && spent / frames > 1 / 29)) { cuts++; if (picture.rich) picture.simple(); else renderer.setPixelRatio(renderer.getPixelRatio() * 0.8); resize(); }
+    if (crawl >= 7 || (cuts < 3 && spent / frames > 1 / 29)) { cuts++; if (picture.rich) picture.simple(); else sharp *= 0.8; resize(); }
     frames = spent = crawl = 0;
   }
   function step(dt) {
