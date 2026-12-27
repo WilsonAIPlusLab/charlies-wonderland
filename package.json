@@ -8,6 +8,7 @@
     "build": "vite build && vite build --config vite.museum.config.js",
     "site": "npm run build && node tools/site.js",
     "deploy": "npm run site && bash tools/publish.sh",
+    "netlify": "npm run site && npx netlify-cli deploy --prod --no-build --dir site --site 035778ec-c7bc-4855-83e5-e985d12f6e17",
     "preview": "vite preview"
   },
   "dependencies": {
