@@ -68,6 +68,12 @@ import { createTide } from './tide.js';
 import { createSnow } from './snow.js';
 import { createBat } from './bat.js';
 import { createBeaver } from './beaver.js';
+import { createWeb } from './web.js';
+import { createAnts } from './ants.js';
+import { createRiver } from './river.js';
+import { createFly } from './fly.js';
+import { createHuddle } from './huddle.js';
+import { createLens } from './lens.js';
 
 // rooms of six: few enough to choose from, big enough to tap. The first room is built at once, the others while the hall stands idle (or when first opened)
 const ROOMS = [
@@ -78,6 +84,7 @@ const ROOMS = [
   { id: 'nature', label: 'Nature', hello: 'Animals and plants! What do you want to try?', icon: '<path d="M6 34C2 15 15 5 35 6c1 19-9 31-25 25" fill="#5da53c"/><path d="M5 36C12 26 18 19 27 14"/>' },
   { id: 'earth', label: 'Our Earth', hello: 'Our Earth! What do you want to try?', icon: '<circle cx="20" cy="20" r="16" fill="#49a8ee"/><path d="M10 9c5-3 10 0 9 4-1 3-5 2-5 6s-4 4-6 1c-2-4-1-9 2-11zM23 20c4-3 10-1 11 2-1 6-5 10-9 11-3-3 1-6-2-8-1-2-1-4 0-5z" fill="#5da53c" stroke-width="2"/>' },
   { id: 'wonders', label: 'Wonders', hello: 'Wonders of the world! What do you want to try?', icon: '<path d="M3 32a17 17 0 0 1 34 0" stroke="#e5383b" stroke-width="5"/><path d="M8 32a12 12 0 0 1 24 0" stroke="#ffc81f" stroke-width="5"/><path d="M13 32a7 7 0 0 1 14 0" stroke="#2f8be0" stroke-width="5"/>' },
+  { id: 'discover', label: 'Discover', hello: 'Look closely! What do you want to try?', icon: '<path d="M25 25l10 10" stroke-width="6"/><circle cx="17" cy="17" r="12" fill="#bfe6fb"/><path d="M10 16c1-4 3-6 7-6" stroke="#fff" stroke-width="3"/>' },
 ];
 // [make, room, x and z in a wide room, x and z on an upright phone]; low things stand in front of tall ones
 const SPOTS = {
@@ -123,6 +130,12 @@ const SPOTS = {
   tide: [createTide, 6, -4.6, 4.8, 2.15, 2],
   beaver: [createBeaver, 6, 0, 0, 2.15, -2.6],
   snow: [createSnow, 6, 4.6, 4.8, 2.15, 6.6],
+  web: [createWeb, 7, -4.5, 0, -2.1, -2.6],
+  huddle: [createHuddle, 7, 0, 0, 2.15, -2.6],
+  fly: [createFly, 7, 4.5, 0, -2.1, 2],
+  ants: [createAnts, 7, -4.6, 4.8, 2.15, 2],
+  river: [createRiver, 7, 0, 4.8, -2.1, 6.6],
+  lens: [createLens, 7, 4.6, 4.8, 2.15, 6.6],
 };
 const WIDE_VIEW = { at: [0, 1.1, 2.1], w: 14.6, h: 5.8, pitch: 0.48 }, TALL_VIEW = { at: [0, 0.4, 2.6], w: 8.6, h: 11, pitch: 0.8 };
 const HALL = { view: WIDE_VIEW, color: '#f4f3ef', hello: 'What do you want to try? Tap it!', actions: [] };

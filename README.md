@@ -22,8 +22,8 @@ and `src/main.js` connects the camera, taps and buttons.
 
 ## Science museum
 
-A separate page with its own look: http://localhost:5173/museum.html, built to `dist/museum.html`. Forty-two things to try, for about age four, in seven rooms of six:
-*Move* (ramp, magnets, balance, gears, bounce, wind), *Splash* (sink or float, ice, colors, fizzy volcano, bubbles, growing a seed), *Look* (shadows, mirror, light bulb, day and night, singing bars, growing up), *Explore* (dinosaur dig, Moon jump, rain, heartbeat, paper bridge, clay boat), *Nature* (bird beaks, ocean dive, hiding animals, bees, footprints, what rots), *Our Earth* (seasons, cleaning water, earthquake, roots and rain, wind and sun power, recycling) and *Wonders* (rainbow, planets, bat, tide pool, beaver dam, snowflakes). The first room is built at once, the others while the hall stands idle, or when first opened. The physics is simulated, not scripted.
+A separate page with its own look: http://localhost:5173/museum.html, built to `dist/museum.html`. Forty-eight things to try, for about age four, in eight rooms of six:
+*Move* (ramp, magnets, balance, gears, bounce, wind), *Splash* (sink or float, ice, colors, fizzy volcano, bubbles, growing a seed), *Look* (shadows, mirror, light bulb, day and night, singing bars, growing up), *Explore* (dinosaur dig, Moon jump, rain, heartbeat, paper bridge, clay boat), *Nature* (bird beaks, ocean dive, hiding animals, bees, footprints, what rots), *Our Earth* (seasons, cleaning water, earthquake, roots and rain, wind and sun power, recycling), *Wonders* (rainbow, planets, bat, tide pool, beaver dam, snowflakes) and *Discover* (spider web, penguin huddle, flying seeds, ant trail, river, look closer). The first room is built at once, the others while the hall stands idle, or when first opened. The physics is simulated, not scripted.
 
 `src/museum/index.js` explains how to add an exhibit; each one is a single file. House rules, from research on young children:
 ask rather than tell, show gestures with a moving hand and say them aloud, let a tap do everything, no scores, nothing on screen that is not part of the science.

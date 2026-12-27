@@ -7,7 +7,7 @@ D = 'zero one two three four five six seven eight nine ten eleven twelve thirtee
 two = lambda n: D[n] if n < 20 else TENS[n // 10] + ('-' + D[n % 10] if n % 10 else '')
 def year(m):
     n = int(m[0]); a, b = divmod(n, 100); return two(a) + (' hundred' if b == 0 else ' oh ' + D[b] if b < 10 else ' ' + two(b))
-SAY = {'Laennec': 'lɐˈnɛk', 'Blyth': 'blˈaɪθ', 'Shh': 'ʃːː', 'Brr': 'bɹˈɜː', 'Pesse': 'pˈɛsə'}
+SAY = {'Brrr': 'bɹˈɜːː', 'Laennec': 'lɐˈnɛk', 'Blyth': 'blˈaɪθ', 'Shh': 'ʃːː', 'Brr': 'bɹˈɜː', 'Pesse': 'pˈɛsə'}
 o = ort.SessionOptions(); o.intra_op_num_threads = T; o.add_session_config_entry('session.intra_op.allow_spinning', '0')
 o.enable_mem_pattern = False
 k = Kokoro.from_session(ort.InferenceSession(M + '/kokoro-v1.0.onnx', o, providers=[('DmlExecutionProvider', {'device_id': int(os.environ.get('GPU', '0'))}), 'CPUExecutionProvider']), M + '/voices-v1.0.bin'); v = k.get_voice_style('af_heart')
