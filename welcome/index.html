@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#8fd0f2" />
+  <title>Charles Wonderland</title>
+  <meta name="description" content="A zoo and a science museum to play with." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='9' fill='%238fd0f2'/><path d='M5 25a11 11 0 0 1 22 0' fill='none' stroke='%23f0476c' stroke-width='4'/><path d='M10 25a6 6 0 0 1 12 0' fill='none' stroke='%23ffc02e' stroke-width='4'/></svg>" />
+  <link rel="preload" href="grandstander.woff2" as="font" type="font/woff2" crossorigin />
+  <style>
+    @font-face { font-family: Grandstander; font-weight: 100 900; font-display: swap; src: url(grandstander.woff2) format('woff2'); }
+    :root { --ink: #2a1d1f; --paper: #fff8e8; }
+    * { box-sizing: border-box; margin: 0; }
+    html, body { height: 100%; }
+    body { min-height: 100svh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(14px, 4vh, 44px); padding: max(16px, env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom)); color: var(--ink); font-family: Grandstander, 'Comic Sans MS', system-ui, sans-serif; background: linear-gradient(#6fc0ec, #cdeefb 62%, #e9f8f3) fixed; -webkit-tap-highlight-color: transparent; }
+    #land { position: fixed; inset: auto 0 0; width: 100%; height: 46%; z-index: -1; }
+    #sky { position: fixed; inset: 0; width: 100%; height: 60%; z-index: -1; }
+    h1 { font-size: clamp(2.3rem, min(9vw, 11vh), 5.4rem); font-weight: 850; line-height: 1; letter-spacing: -.01em; text-align: center; color: #fff; paint-order: stroke; -webkit-text-stroke: clamp(6px, 1vw, 11px) var(--ink); }
+    main { display: flex; gap: clamp(16px, 5vw, 72px); justify-content: center; }
+    a { --w: min(40vw, 54vh, 460px); width: var(--w); color: inherit; text-decoration: none; text-align: center; font-weight: 800; font-size: clamp(1.35rem, 3.4vw, 2.3rem); transition: translate .15s, scale .15s; }
+    /* a door with a round top, and a look at what is behind it */
+    a span { display: block; height: calc(var(--w) * 1.02); border: clamp(8px, 1.3vw, 15px) solid var(--paper); border-radius: 999px 999px 26px 26px; overflow: hidden; box-shadow: 0 8px 0 var(--edge), 0 18px 34px #1b3a4a55; background: var(--back); }
+    a img { width: 100%; height: 100%; object-fit: cover; object-position: var(--at); display: block; }
+    a b { position: relative; display: inline-block; margin-top: -.75em; padding: .38em .9em .3em; border-radius: 99px; background: var(--paper); box-shadow: 0 5px 0 var(--edge), 0 10px 18px #1b3a4a33; white-space: nowrap; }
+    #zoo { --edge: #e2c891; --back: #8fbf3a; --at: 34% 50%; } #museum { --edge: #7fb9c9; --back: #49a8cf; --at: 50% 50%; }
+    a:hover { translate: 0 -6px; } a:active { scale: .96; } a:focus-visible { outline: 6px solid var(--ink); outline-offset: 8px; border-radius: 40px; }
+    @media (max-aspect-ratio: 4/5) { main { flex-direction: column; align-items: center; gap: clamp(20px, 4vh, 40px); } a { --w: min(74vw, 33vh, 480px); } a span { height: calc(var(--w) * .92); } }
+    @media (max-height: 480px) { body { gap: 8px; } a { --w: min(40vw, 58vh); font-size: 1.15rem; } }
+    @media (prefers-reduced-motion: reduce) { a { transition: none; } }
+  </style>
+</head>
+<body>
+  <svg id="sky" viewBox="0 0 1200 500" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
+    <circle cx="1040" cy="96" r="54" fill="#ffd44d"/><circle cx="1040" cy="96" r="76" fill="#ffd44d55"/>
+    <g fill="#fff" opacity=".92"><path d="M120 150a34 34 0 0 1 10-66 50 50 0 0 1 94-12 40 40 0 0 1 58 38 22 22 0 0 1-6 40z"/><path d="M770 210a26 26 0 0 1 6-50 38 38 0 0 1 72-8 30 30 0 0 1 44 28 17 17 0 0 1-4 30z" opacity=".8"/></g>
+  </svg>
+  <svg id="land" viewBox="0 0 1200 400" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0 130C220 20 400 40 620 120S1010 40 1200 100V400H0z" fill="#a5d86a"/><path d="M0 220c200-80 380-60 600 0s420 40 600-30v210H0z" fill="#83c549"/><path d="M0 320c260-60 500-30 700 0s360 10 500-20v100H0z" fill="#66ad35"/>
+  </svg>
+  <h1>Charles Wonderland</h1>
+  <main>
+    <a id="zoo" href="zoo/"><span><img src="zoo.webp" width="840" height="679" alt="" /></span><b>The Zoo</b></a>
+    <a id="museum" href="museum/"><span><img src="museum.webp" width="840" height="547" alt="" /></span><b>Science Museum</b></a>
+  </main>
+</body>
+</html>
