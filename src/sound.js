@@ -151,6 +151,31 @@ export const sound = {
     tone(t, 1.5, 62, 48, 'sawtooth', 1, 150); tone(t, 1.5, 93, 74, 'triangle', 0.5, 180); noise(t + 0.1, 1.3, 240, 0.35, 0.8);
     noise(t + 1.5, 0.7, 2600, 0.2, 0.6);
   },
+  // Dolphins whistle up and down, then click so fast that it buzzes
+  dolphin(p = 1) {
+    if (!ctx) return;
+    const t = ctx.currentTime + 0.02;
+    for (const [at, d, a, b] of [[0, 0.22, 4200, 7600], [0.22, 0.24, 7600, 4800], [0.5, 0.3, 4600, 8600]]) tone(t + at, d, a * p * 0.62, b * p * 0.62, 'sine', 0.3, 3800 * p);
+    for (let i = 0; i < 26; i++) noise(t + 0.95 + i * (0.034 - i * 0.0008), 0.014, 3600 + i * 60, 0.45, 2.5);
+  },
+  // An orca's call: a creaking wail that jumps up at the end
+  orca(p = 1) {
+    if (!ctx) return;
+    const t = ctx.currentTime + 0.02;
+    for (const [k, v, type] of [[1, 0.4, 'sawtooth'], [2.02, 0.22, 'triangle']]) { tone(t, 0.62, 620 * p * k, 760 * p * k, type, v, 1500 * p); tone(t + 0.55, 0.42, 760 * p * k, 1500 * p * k, type, v, 2100 * p); }
+    for (let i = 0; i < 9; i++) noise(t + 1.15 + i * 0.07, 0.02, 1900, 0.4, 2);
+  },
+  // White whales chirp, trill and squeak: sea canaries
+  beluga(p = 1) {
+    if (!ctx) return;
+    const t = ctx.currentTime + 0.02;
+    for (let i = 0; i < 5; i++) tone(t + i * 0.09, 0.08, (1500 + (i % 2) * 500) * p, (2100 + (i % 2) * 400) * p, 'triangle', 0.35, 1900 * p);
+    tone(t + 0.55, 0.4, 1200 * p, 2700 * p, 'sine', 0.35, 1900 * p); tone(t + 0.98, 0.35, 2500 * p, 1300 * p, 'sine', 0.35, 1800 * p);
+    for (let i = 0; i < 8; i++) tone(t + 1.4 + i * 0.05, 0.045, 1900 * p, 1700 * p, 'square', 0.12, 2000 * p);
+  },
+  swish() { if (ctx) { const t = ctx.currentTime; noise(t, 0.5, 420, 0.5, 0.7); noise(t + 0.35, 0.5, 340, 0.45, 0.7); } },
+  blow(big = 3) { if (ctx) { const t = ctx.currentTime, k = Math.min(1, big / 6); noise(t, 0.35 + k * 0.5, 1500 - k * 700, 0.22 + k * 0.25, 0.5); } },
+  slurp() { if (ctx) { const t = ctx.currentTime; noise(t, 0.2, 900, 0.5, 2); tone(t + 0.05, 0.22, 240, 780, 'sine', 0.5, 480); } },
   // toys: a kicked ball, a bouncing ball, cardboard, shiny discs
   thump() { if (ctx) { const t = ctx.currentTime; tone(t, 0.22, 150, 70, 'sine', 1, 120); noise(t, 0.07, 700, 0.5, 1); } },
   bounce(k = 1) { if (ctx) tone(ctx.currentTime, 0.18, 210, 120, 'sine', 0.2 + 0.6 * k, 180); },

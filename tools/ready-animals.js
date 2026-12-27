@@ -13,10 +13,10 @@ if (!isMainThread && parentPort) {
   parentPort.on('message', (id) => parentPort.postMessage({ id, text: deflateRawSync(pack(shapesOf(animals[id])), { level: 9 }).toString('base64') }));
 }
 
-// Changes whenever anything that shapes an animal changes (what it eats and its facts do not).
+// Changes whenever anything that shapes an animal changes (what it does, what it eats and its facts do not).
 export function shapeKey() {
   const h = createHash('sha256');
-  for (const dir of ['src/animals/', 'src/lib/']) for (const f of readdirSync(at(dir)).sort()) if (!['index.js', 'meals.js'].includes(f)) h.update(f).update(readFileSync(at(dir + f), 'utf8').replaceAll('\r\n', '\n'));
+  for (const dir of ['src/animals/', 'src/lib/']) for (const f of readdirSync(at(dir)).sort()) if (!['index.js', 'meals.js', 'swimmer.js', 'tricks.js'].includes(f)) h.update(f).update(readFileSync(at(dir + f), 'utf8').replaceAll('\r\n', '\n'));
   for (const f of ['src/pack.js', 'src/shapes.js', 'node_modules/three/package.json']) h.update(readFileSync(at(f), 'utf8').replaceAll('\r\n', '\n'));
   return h.digest('hex').slice(0, 12);
 }

@@ -4,18 +4,20 @@ A website for young children with two parts, the zoo and the science museum. `we
 
 ## The zoo
 
-An interactive 3D world. Part one is the zoo, and a zebra, a giraffe, a lion, an elephant, a hippo, a rhino, a gazelle, a flamingo, an ostrich, a warthog, a meerkat and a crocodile live in three homes joined by a path (a savanna, a wetland and Lion Rocks), each with a baby that follows it (add `#giraffe`, `#lion` and so on to the address to start with just one).
+An interactive 3D world. Part one is the zoo, and a zebra, a giraffe, a lion, an elephant, a hippo, a rhino, a gazelle, a flamingo, an ostrich, a warthog, a meerkat, a crocodile, an orca, a white whale, a dolphin, a reef shark and a hammerhead live in four homes joined by a path (a savanna, a wetland, Lion Rocks and an aquarium), each with a baby that follows it (add `#giraffe`, `#lion` and so on to the address to start with just one).
 
 - `npm run dev`: work on it at http://localhost:5173
 - `npm run build`: makes `dist/index.html`, which opens with a double-click, and `dist/animals/`, the ready-made animals. Keep the two together
 
-`src/homes.js` is the plan of the zoo: the savanna, the wetland and Lion Rocks (place, size, waterhole, and the corners some animals keep to: lookout, burrow, mud, beach), and the path between them. An animal's `lives` in `src/animals/index.js` says which home is its own. `src/rocks.js` builds the lions' rocks, the papyrus and the signs.
+`src/homes.js` is the plan of the zoo: the savanna, the wetland, Lion Rocks and the aquarium (place, size, waterhole, and the corners some animals keep to: lookout, burrow, mud, beach), and the path between them. An animal's `lives` in `src/animals/index.js` says which home is its own. `src/rocks.js` builds the lions' rocks, the papyrus and the signs.
 
 `src/toys.js` is playtime: the ball, tyre, barrel, boxes, leaf ball, scratching posts, logs, shiny discs, mirror, mud wallow, meerkat burrow and flower wreath, and how each animal plays with its own (`step` in each game says what to do from moment to moment).
 
 `src/keeper.js` is being the zoo keeper: choosing the right food, playtime, bath time, pictures, wishes and the zoo book (kept in this browser only). `tools/ready-animals.js` sculpts the animals while building (only the first time, or when an animal has changed; about half a minute), `src/pack.js` packs them small, and `src/sculptor.js` brings them in when the zoo opens. If a file is missing it sculpts that animal on the spot, which is slower.
 
 To keep the picture smooth, every animal also has a light version (`src/lib/lighter.js`), used when it is far away and for its shadow; still scenery is joined into single pieces (`src/lib/fuse.js`); and on the map, shadows are redrawn every third picture and things smaller than a dot are left out.
+
+The aquarium is one huge round tank: `src/aquarium.js` (glass, reef, kelp, fish, bubbles), `src/sea.js` (how water colours what is in it), `src/animals/swimmer.js` (how sea animals swim), `src/animals/loft.js` (how they are sculpted) and `src/animals/tricks.js` (how each one eats and plays). The animals' buttons come in two kinds, on land and in water: an animal in `src/animals/index.js` with `place: 'water'` is in the second.
 
 `src/world.js` is the grounds, `src/peek.js` melts away fences and plants that would hide the chosen animal, `src/pond.js` the waterholes, `src/trees.js` the trees giraffes eat from, `src/animals/meals.js` how each animal eats, `src/animals/` holds one file per animal on a shared engine, `quadruped.js`, with `birds.js` for necks and wings (the rules are in `index.js`),
 and `src/main.js` connects the camera, taps and buttons.

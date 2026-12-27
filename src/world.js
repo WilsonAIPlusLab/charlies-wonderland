@@ -3,6 +3,7 @@ import { clamp, mix, smoothstep } from './lib/sdf.js';
 import { SUN_ONLY } from './animals/quadruped.js';
 import { createTrees } from './trees.js';
 import { createPond } from './pond.js';
+import { createAquarium } from './aquarium.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { fuse, fuseByPaint } from './lib/fuse.js';
 import { melt, peek } from './peek.js';
@@ -24,9 +25,9 @@ export function groundHeight(x, z) {
   const r = outside(x, z);
   if (r > 0.6) return smoothstep(0.6, 44, r) * (noise(x * 0.045 + 9, z * 0.045) * 9 - 1.2) + smoothstep(0.6, 12, r) * noise(x * 0.16, z * 0.16) * 0.7;
   const h = homeAt(x, z);
-  return h ? bedOf(h.pond, x, z) + rockHeight(x, z) - (h.rock ? 0.06 * smoothstep(0.02, 0.2, rockHeight(x, z)) : 0) : 0;
+  return h?.pond ? bedOf(h.pond, x, z) + rockHeight(x, z) - (h.rock ? 0.06 * smoothstep(0.02, 0.2, rockHeight(x, z)) : 0) : 0;
 }
-const shore = (x, z) => { let d = Infinity; for (const h of homeList) d = Math.min(d, shoreDist(h.pond, x, z)); return d; }; // to the nearest water
+const shore = (x, z) => { let d = Infinity; for (const h of homeList) if (h.pond) d = Math.min(d, shoreDist(h.pond, x, z)); return d; }; // to the nearest water
 
 const DAY = { top: '#2f9be0', horizon: '#e9f3ea', sun: '#fff0d2', hemi: '#cfeaff', soil: '#93a04c' };
 const NIGHT = { top: '#0b1440', horizon: '#3c4a8c', sun: '#a9bcff', hemi: '#5267b8', soil: '#1d2a40' };
@@ -125,7 +126,7 @@ export function createWorld(scene, { small }) {
   const sheet = new THREE.Mesh(mergeGeometries(tiles.map((k) => k.high)), earthy); sheet.receiveShadow = true; sheet.visible = false; ground.add(sheet);
   scene.add(ground);
 
-  const ponds = homeList.map((h) => (h.water = createPond(scene, h.pond, h.rock && rockHeight)));
+  const tank = createAquarium(scene, HOMES.aquarium, { small }), ponds = homeList.filter((h) => h.pond).map((h) => (h.water = createPond(scene, h.pond, h.rock && rockHeight)));
 
   /* grass that sways and parts around the animal */
   const blade = new THREE.BufferGeometry();
@@ -231,7 +232,7 @@ export function createWorld(scene, { small }) {
     fuse(t); t.position.set(x, groundHeight(x, z), z); t.scale.setScalar(s); t.rotation.y = rnd() * TAU;
     scene.add(t); far.push(t);
   };
-  [[15.5, -15, 1.25], [-5, -22, 1.35], [23, -5, 1.15], [-22, -3, 1.3], [26, -24, 1.7], [-26, -26, 1.8], [6, -34, 1.6], [40, -16, 1.9], [-42, -14, 2], [-28.5, 14, 1.35], [-31, 30, 1.2], [-44, 20, 1.8]]
+  [[7.5, -26.5, 1.25], [-5, -22, 1.35], [46, -4, 1.3], [-22, -3, 1.3], [33, -37, 1.7], [-26, -26, 1.8], [6, -34, 1.6], [49, -21, 1.9], [-42, -14, 2], [-28.5, 14, 1.35], [-31, 30, 1.2], [-44, 20, 1.8]]
     .forEach((t) => tree(...t));
   // round shady trees keep the wetland cool
   const damp = ['#2f7d3a', '#3c8f42', '#2a7040'].map((k) => new THREE.MeshStandardMaterial({ color: k, roughness: 1 }));
@@ -356,15 +357,15 @@ export function createWorld(scene, { small }) {
     if (r < 0.16) bits.push([m, r]);
   });
   return {
-    homes: Object.fromEntries(homeList.map((h) => [h.id, { id: h.id, x: h.x, z: h.z, r: h.r, rock: h.rock, lookout: h.lookout, sand: h.sand, burrow: h.burrow, mud: h.mud, beach: h.beach, pond: h.water, things: h.id === 'savanna' ? [...trees] : h.rock ? [...boulders] : [] }])),
-    trees: [...trees, ...boulders], far, peek, scenery: [ground, sky],
+    homes: Object.fromEntries(homeList.map((h) => [h.id, { id: h.id, x: h.x, z: h.z, r: h.r, rock: h.rock, lookout: h.lookout, sand: h.sand, burrow: h.burrow, mud: h.mud, beach: h.beach, pond: h.water, tank: h.tank && tank, things: h.id === 'savanna' ? [...trees] : h.rock ? [...boulders] : [] }])),
+    tank, trees: [...trees, ...boulders], far, peek, scenery: [ground, sky],
     lighten: () => (thin = true), gather,
     leaveOut: (eye, dots) => bits.forEach(([m, r]) => { if ((r * dots) / spot.setFromMatrixPosition(m.matrixWorld).distanceTo(eye) < 0.9) m.layers.disable(0); else m.layers.enable(0); }),
     setNight: (v) => (goal = v ? 1 : 0),
     // `reach`: how far away the camera is; the whole zoo needs a wider shadow and clearer air
     update(dt, t, herd, centre, reach = 20) {
       if (herd.length || t > 3) chores.shift()?.(); // the first animals come before the grass
-      const wide = reach > 38 ? 37 : 14.5, sc = sun.shadow.camera;
+      const wide = reach > 38 ? 45 : 14.5, sc = sun.shadow.camera;
       lawns.forEach((g) => (g.count = Math.floor(g.userData.count * (wide > 20 ? 0.3 : thin ? 0.55 : 1)))); // grass is too small to see from up there
       if (sc.right !== wide) { tiles.forEach((k) => (k.m.visible = wide < 20)); sheet.visible = wide > 20; Object.assign(sc, { left: -wide, right: wide, top: wide, bottom: -wide }); sc.updateProjectionMatrix(); }
       scene.fog.near = 34 + Math.max(0, reach - 27); scene.fog.far = 135 + Math.max(0, reach - 27) * 1.5;
@@ -372,7 +373,8 @@ export function createWorld(scene, { small }) {
       // from high up the shadows hardly move, so they are drawn every third time
       sun.shadow.autoUpdate = wide < 20; if (wide > 20 && beat++ % 3 === 0) sun.shadow.needsUpdate = true;
       ponds.forEach((k) => k.update(dt, t)); trees.forEach((k) => k.update(dt, t));
-      u.uTime.value = t; u.uAnimal.value.forEach((v, i) => herd[i] && v.copy(herd[i].root.position));
+      u.uTime.value = t; let walkers = 0; for (const a of herd) if (!a.home?.tank && !a.parent?.home.tank && walkers < HERD) u.uAnimal.value[walkers++].copy(a.root.position);
+      tank.update(dt, t, herd.filter((a) => (a.home ?? a.parent?.home)?.tank)); tank.light(n);
       skyU.night.value = n;
       skyU.top.value.lerpColors(day.top, night.top, n);
       skyU.horizon.value.lerpColors(day.horizon, night.horizon, n);
@@ -386,7 +388,7 @@ export function createWorld(scene, { small }) {
       flies.forEach((g) => {
         const { p, l, r } = g.userData, q = t * 0.32 + p;
         g.visible = n < 0.5;
-        const h = homeList[Math.round(p / 1.7) % 3];
+        const h = homeList[Math.round(p / 1.7) % 3]; // the three with grass
         g.position.set(h.x + Math.sin(q * 1.1 + p) * 6 + Math.sin(t * 1.9 + p) * 0.4, 0.75 + Math.sin(t * 1.4 + p) * 0.3 + (p % 1) * 0.8, h.z + Math.cos(q * 0.8 + p * 2) * 6);
         g.rotation.y = q * 2; const f = Math.sin(t * 17 + p) * 0.95; l.rotation.z = f; r.rotation.z = -f;
       });

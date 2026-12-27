@@ -18,8 +18,13 @@ const CARE = {
   warthog: { many: 'Warthogs', food: 'carrots', not: ['shrimps', 'fish'], talk: 'Look! The warthog kneels down, and digs up the carrots with its nose.', toy: 'a mud bath', fun: 'Squelch! The warthog rolls in the cool mud. What a happy, muddy warthog!' },
   meerkat: { many: 'Meerkats', food: 'beetles', not: ['hay', 'pumpkin', 'grass', 'leaves'], talk: 'Dig, dig, dig! The meerkat finds a beetle, and stands up to eat it.', toy: 'a tunnel', fun: 'Where did the meerkats go? Down one hole, and up the other! Peekaboo!' },
   crocodile: { many: 'Crocodiles', food: 'fish', not: ['hay', 'grass', 'leaves', 'berries'], talk: 'Snap! The crocodile cannot chew, so it lifts its head and swallows the fish whole.', toy: 'a ring of pink flowers', fun: 'Look! The crocodile gives the pink flowers a ride on its nose.' },
+  orca: { many: 'Orcas', food: 'fish', not: ['hay', 'pumpkin', 'carrots', 'leaves'], talk: 'Watch! The orca slaps the fish with its big tail. Then it eats them up!', toy: 'some long kelp', fun: 'Look! The orca and her baby rub the kelp between them. It is like a nice back scratch!' },
+  beluga: { many: 'White whales', food: 'squid', not: ['hay', 'pumpkin', 'grass', 'berries'], talk: 'Whoosh! The white whale blows on the sand, and sucks up the squid like a vacuum cleaner.', toy: 'bubble rings', fun: 'Look! The white whale blows a big bubble ring, and swims after it!' },
+  dolphin: { many: 'Dolphins', food: 'fish', not: ['hay', 'watermelon', 'grass', 'carrots'], talk: 'Quick! The dolphin chases the fish, and swallows it whole.', toy: 'a beach ball', fun: 'Up it goes! The dolphin bumps the ball with its nose, and jumps out of the water!' },
+  reefshark: { many: 'Reef sharks', food: 'fish', not: ['hay', 'pumpkin', 'leaves', 'berries'], talk: 'The shark swims round and round. And then, snap!', toy: 'a bubble shower', fun: 'Look! The shark swims right through the bubbles.' },
+  hammerhead: { many: 'Hammerheads', food: 'crabs', not: ['hay', 'watermelon', 'carrots', 'grass'], talk: 'Look! The hammerhead sweeps its wide head over the sand. It can feel the crab hiding there!', toy: 'a cleaning station', fun: 'Look! Little yellow fish nibble the shark clean. The shark swims very slowly, so they can keep up.' },
 };
-const FOODS = { grass: 'zebra', leaves: 'giraffe', meat: 'lion', watermelon: 'elephant', pumpkin: 'hippo', hay: 'rhino', berries: 'gazelle', shrimps: 'flamingo', seeds: 'ostrich', carrots: 'warthog', beetles: 'meerkat', fish: 'crocodile' };
+const FOODS = { squid: 'beluga', crabs: 'hammerhead', grass: 'zebra', leaves: 'giraffe', meat: 'lion', watermelon: 'elephant', pumpkin: 'hippo', hay: 'rhino', berries: 'gazelle', shrimps: 'flamingo', seeds: 'ostrich', carrots: 'warthog', beetles: 'meerkat', fish: 'crocodile' };
 const SILLY = {
   boot: '<path d="M13 5h12v15c5 2 11 3 12 8v5H13z" fill="#e0463c"/><path d="M11 32h27v4H11z" fill="#7d2320"/><path d="M13 10h12" stroke="#fff" stroke-width="3"/>',
   ball: '<circle cx="20" cy="20" r="15" fill="#fff"/><path d="M20 5a15 15 0 0 1 13 8L20 20zM33 27a15 15 0 0 1-13 8V20zM7 27a15 15 0 0 1 0-14l13 7z" fill="#3f8fd0"/><circle cx="20" cy="20" r="3" fill="#e0463c"/>',
@@ -57,7 +62,7 @@ export function createKeeper({ animals, grownups, chosen, group, visit, camera, 
       const e = entry(id), badge = (on, icon) => `<i class="${on ? 'on' : ''}">${icon}</i>`;
       return `<button data-visit="${id}" class="${full(id) ? 'done' : ''}" aria-label="${animals[id].name}${full(id) ? ', gold star' : ''}">${full(id) ? STAR : ''}<span class="pic">${e.photo ? `<img alt="" src="${e.photo}">` : `<svg viewBox="0 0 48 48"><use href="#face-${id}"/></svg>`}</span><b>${animals[id].name}</b><span class="badges">${badge(e.fed, foodIcon(CARE[id].food))}${badge(e.played, TOY)}${badge(e.washed, BATH)}${badge(e.photo, CAMERA)}</span></button>`;
     };
-    $('#pages').innerHTML = Object.keys(animals).map(card).join('') + (book.everyone?.photo ? `<img class="group" alt="Everyone together" src="${book.everyone.photo}">` : '');
+    $('#pages').innerHTML = [['On land', (a) => a.place !== 'water'], ['In water', (a) => a.place === 'water']].map(([title, fits]) => `<h3>${title}</h3>` + Object.keys(animals).filter((id) => fits(animals[id])).map(card).join('')).join('') + (book.everyone?.photo ? `<img class="group" alt="Everyone together" src="${book.everyone.photo}">` : '');
     $('#album').showModal();
     say('This is your zoo book!');
   }
@@ -127,7 +132,7 @@ export function createKeeper({ animals, grownups, chosen, group, visit, camera, 
     controls.enabled = false; // rubbing must not turn the view
     muddy.forEach((a) => { a.mud = 0.62; a.still(true); });
     document.body.classList.add('bathing'); $('[data-do=bath]').ariaPressed = true;
-    hint(`Rub the ${name(bathing)} clean!`); say(`Oh no, the ${name(bathing)} is all muddy! Rub, rub, rub to wash it!`);
+    hint(`Rub the ${name(bathing)} clean!`); say(bathing.home.tank ? `Oh no, green algae is growing on the ${name(bathing)}! Rub, rub, rub it off!` : `Oh no, the ${name(bathing)} is all muddy! Rub, rub, rub to wash it!`);
   }
   function endBath() {
     if (!bathing) return;

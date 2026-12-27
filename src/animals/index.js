@@ -12,14 +12,19 @@
  *
  *   Look: matte MeshStandardMaterial coats (roughness about 0.8), short shell fur where the
  *   animal has fur, glossy dark eyes with two highlights, and lights and shadows from world.js only.
- *   Animals get all of this from quadruped.js by describing their shape and coat (a bird sets `biped`).
+ *   Animals get all of this from quadruped.js by describing their shape and coat (a bird sets `biped`); those that
+ *   swim get it from swimmer.js, and their materials are made `wet` (see sea.js).
  *
  *   createBaby({ ..., parent }) returns the same kind of thing; it follows its parent by itself.
  *
  *   view: where the camera looks (x ahead of the feet, height) and how far away it sits.
+ *   place: 'water' for those that spend their days in it; all the others live on land.
+ *   quiet: what to say instead, when it has no voice.
  *   lives: which home in homes.js; home: starting spot from the middle of it [x, z, heading].
  */
+import { createBeluga, createBelugaBaby } from './beluga.js';
 import { createCrocodile, createCrocodileBaby } from './crocodile.js';
+import { createDolphin, createDolphinBaby } from './dolphin.js';
 import { createElephant, createElephantBaby } from './elephant.js';
 import { createFlamingo, createFlamingoBaby } from './flamingo.js';
 import { createGazelle, createGazelleBaby } from './gazelle.js';
@@ -27,8 +32,10 @@ import { createGiraffe, createGiraffeBaby } from './giraffe.js';
 import { createHippo, createHippoBaby } from './hippo.js';
 import { createLion, createLionBaby } from './lion.js';
 import { createMeerkat, createMeerkatBaby } from './meerkat.js';
+import { createOrca, createOrcaBaby } from './orca.js';
 import { createOstrich, createOstrichBaby } from './ostrich.js';
 import { createRhino, createRhinoBaby } from './rhino.js';
+import { createHammerhead, createHammerheadBaby, createReefShark, createReefSharkBaby } from './shark.js';
 import { createWarthog, createWarthogBaby } from './warthog.js';
 import { createZebra, createZebraBaby } from './zebra.js';
 
@@ -102,6 +109,7 @@ export const animals = {
     create: createHippo,
     createBaby: createHippoBaby,
     view: { focus: [0.45, 0.9], distance: 7, height: 1.9 },
+    place: 'water',
     lives: 'wetland', home: [-1.4, 1.6, -0.5],
     facts: [
       'A hippo can open its mouth wider than you are tall!',
@@ -214,6 +222,7 @@ export const animals = {
     create: createCrocodile,
     createBaby: createCrocodileBaby,
     view: { focus: [0.25, 0.3], distance: 5.4, height: 1.45 },
+    place: 'water',
     lives: 'wetland', home: [-5.2, 6.6, -0.35],
     facts: [
       'Crocodiles were already here when dinosaurs were alive!',
@@ -224,6 +233,92 @@ export const animals = {
       'Crocodiles lie in the sun with their mouths open.',
       'When a crocodile loses a tooth, a new one grows.',
       'Crocodiles like to play too. Some play with pink flowers!',
+    ],
+  },
+  orca: {
+    name: 'Orca',
+    create: createOrca,
+    createBaby: createOrcaBaby,
+    view: { focus: [0.2, 0.3], distance: 12.5, height: 1, leaps: ['run'] },
+    place: 'water',
+    lives: 'aquarium', home: [-3, 2, 0.2],
+    facts: [
+      'An orca is the biggest dolphin of all!',
+      'Orcas slap fish with their tails to catch them.',
+      'Each orca family has its own way of talking.',
+      'The white patch is not the orca’s eye. The eye is just below it.',
+      'Many orcas stay with their mothers for their whole lives.',
+      'A baby orca’s white parts look orange at first.',
+      'Orcas pop their heads out of the water to look around. It is called spyhopping!',
+    ],
+  },
+  beluga: {
+    name: 'White Whale',
+    create: createBeluga,
+    createBaby: createBelugaBaby,
+    view: { focus: [0.2, 0.2], distance: 9, height: 0.8 },
+    place: 'water',
+    lives: 'aquarium', home: [4, 4, 2.6],
+    facts: [
+      'White whales are also called belugas.',
+      'Baby white whales are born gray. They turn white when they grow up.',
+      'White whales sing and chirp so much that sailors called them sea canaries.',
+      'A white whale can turn its head to look at you. Most whales cannot!',
+      'White whales suck up their food like a vacuum cleaner.',
+      'White whales live in the icy cold Arctic sea.',
+      'The round bump on its head is called a melon, and it can change shape!',
+    ],
+  },
+  dolphin: {
+    name: 'Dolphin',
+    create: createDolphin,
+    createBaby: createDolphinBaby,
+    view: { focus: [0.1, 0.1], distance: 6.6, height: 0.6, leaps: ['run', 'toy'] },
+    place: 'water',
+    lives: 'aquarium', home: [1, -4, 0.5],
+    facts: [
+      'Dolphins are not fish. They come up to the top to breathe air.',
+      'A dolphin breathes through a hole on top of its head.',
+      'Dolphins sleep with one eye open!',
+      'Every dolphin has its own whistle. It is like a name.',
+      'Dolphins click, and listen to the echo, to find fish.',
+      'A dolphin swallows its fish whole.',
+      'A baby dolphin is called a calf, and it swims right beside its mother.',
+    ],
+  },
+  reefshark: {
+    name: 'Reef Shark',
+    create: createReefShark,
+    createBaby: createReefSharkBaby,
+    view: { focus: [0.05, 0.05], distance: 4.6, height: 0.4 },
+    place: 'water',
+    lives: 'aquarium', home: [-6, -3, 1.2],
+    quiet: 'Shh! Sharks have no voice. The shark says hello with a wiggle.',
+    facts: [
+      'Sharks have no bones! Their insides are bendy, like your ears.',
+      'This shark has black tips on its fins.',
+      'Sharks are fish. They breathe with gills, under the water.',
+      'When a shark loses a tooth, a new one moves in.',
+      'A baby shark is called a pup, and it can take care of itself right away.',
+      'A reef shark never stops swimming, even when it rests.',
+      'Shark skin feels rough, like sandpaper.',
+    ],
+  },
+  hammerhead: {
+    name: 'Hammerhead',
+    create: createHammerhead,
+    createBaby: createHammerheadBaby,
+    view: { focus: [0.1, 0.1], distance: 6.4, height: 0.6 },
+    place: 'water',
+    lives: 'aquarium', home: [6, -5, 2.2],
+    quiet: 'Shh! Sharks have no voice. The hammerhead says hello with a wiggle.',
+    facts: [
+      'A hammerhead shark has one eye at each end of its wide head.',
+      'A hammerhead can feel animals hiding under the sand.',
+      'When a hammerhead pup is born, its head is soft and round.',
+      'Hammerheads often swim together in a big group.',
+      'Little fish nibble hammerheads to keep them clean.',
+      'A hammerhead’s mouth is underneath its head.',
     ],
   },
 };

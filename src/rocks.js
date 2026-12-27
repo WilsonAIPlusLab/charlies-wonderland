@@ -87,4 +87,4 @@ export function createPapyrus(scene, bed) {
   m.castShadow = true; scene.add(m);
 }
 
-export const homeSigns = (sign) => homeList.forEach((h) => { const [x, z, turn] = { savanna: [-5.2, 14.75, -0.1], wetland: [8.2, 35.3, -0.25], rocks: [-7.8, 33.4, 0.25] }[h.id]; sign(h.name, x, z, turn); });
+export const homeSigns = (sign) => homeList.forEach((h) => { const [x, z, turn] = { savanna: [-5.2, 14.75, -0.1], wetland: [8.2, 35.3, -0.25], rocks: [-7.8, 33.4, 0.25], aquarium: [16.9, -2.2, -0.35] }[h.id]; sign(h.name, x, z, turn); });

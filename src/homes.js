@@ -25,6 +25,12 @@ export const HOMES = {
     mud: { x: -9.2, z: 23.6, r: 1.35, near: 3 }, // the warthogs' wallow
     hello: 'This is Lion Rocks! Lions rest in the sun, meerkats keep watch, and warthogs roll in the mud.',
   },
+  aquarium: {
+    name: 'Aquarium', x: 27.2, z: -15.6, r: 13, face: 'dolphin',
+    // one huge tank. reef: [direction, metres from the glass, size, height]; kelp: [direction, metres from the glass]
+    tank: { floor: 0.5, level: 8.6, station: 3.5, reef: [[3.35, 1.9, 1.7, 0.95], [3.75, 1.7, 1.35, 0.8], [2.95, 1.5, 1.1, 0.8], [4.55, 1.5, 1.25, 0.75], [5.35, 1.7, 1.5, 0.85], [5.7, 1.4, 1.0, 0.7], [0.35, 1.3, 1.0, 0.7], [1.95, 1.1, 0.75, 0.6], [1.1, 1.1, 0.8, 0.6]], kelp: [[4.15, 1.3], [4.9, 1.4], [6.1, 1.2], [2.5, 1.2], [0.75, 1.0]] },
+    hello: 'This is the aquarium! Sharks, an orca, a white whale and dolphins all swim in one huge tank.',
+  },
 };
 export const homeList = Object.entries(HOMES).map(([id, h]) => Object.assign(h, { id }));
 
@@ -41,15 +47,17 @@ export const rockHeight = (x, z) => {
   return h;
 };
 // Bare ground, where no grass grows: the mud, the burrow, the digging patch and the beach.
-export const bareAt = (x, z) => [HOMES.rocks.mud, HOMES.rocks.burrow, HOMES.rocks.sand, HOMES.wetland.beach].some((b) => far(x - b.x, z - b.z) < b.r);
+// The paved ring round the aquarium.
+const plazaDist = (x, z) => far(x - HOMES.aquarium.x, z - HOMES.aquarium.z) - HOMES.aquarium.r - 2.6;
+export const bareAt = (x, z) => plazaDist(x, z) < 0.2 || [HOMES.rocks.mud, HOMES.rocks.burrow, HOMES.rocks.sand, HOMES.wetland.beach].some((b) => far(x - b.x, z - b.z) < b.r);
 
 /* the path: once round the savanna, and down to the gate */
 export const GATE = { x: 0.5, z: 39 }, LOOP = 16.45, HALF = 1.35;
 const laneX = (z) => GATE.x + (z > GATE.z ? 3 * Math.sin((z - GATE.z) * 0.09) : 0);
-export const pathDist = (x, z) => Math.min(Math.abs(far(x, z) - LOOP), z > LOOP - 1 ? Math.abs(x - laneX(z)) : 99) - HALF;
+export const pathDist = (x, z) => Math.min(Math.abs(far(x, z) - LOOP), z > LOOP - 1 ? Math.abs(x - laneX(z)) : 99, plazaDist(x, z) + HALF) - HALF;
 // How far outside the zoo grounds a point is; the hills begin there.
 export const outside = (x, z) => {
   let d = Math.min(far(x, z) - LOOP - HALF, far(x - GATE.x, Math.max(0, z - GATE.z, LOOP - z)) - 6);
-  for (const h of homeList) d = Math.min(d, homeDist(h, x, z));
+  for (const h of homeList) d = Math.min(d, homeDist(h, x, z) - (h.tank ? 3.4 : 0));
   return Math.max(0, d);
 };

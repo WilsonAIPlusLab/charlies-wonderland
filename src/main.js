@@ -44,6 +44,7 @@ function start() {
 
   const t0 = performance.now();
   const world = createWorld(scene, { small }), { homes, trees } = world;
+  world.tank.viewer = camera.position;
   for (const h of Object.values(homes)) h.herd = []; // neighbours only mind each other
   const toys = createToys(scene, homes, { sound });
   scene.traverse((o) => o.isLight && o.layers.enable(1)); toys.reflect(...world.scenery); world.gather();
@@ -68,11 +69,11 @@ function start() {
   // Each family joins as soon as it is sculpted, and grows into view.
   const arriving = [];
   function arrive(id) {
-    const home = homes[animals[id].lives], shared = { sound, onHearts, herd: home.herd, home, small, viewer: camera.position, pond: home.pond, trees: home.things };
-    const a = animals[id].create({ ...shared, toy: toys.of(id)[0] }), [x, z, heading] = animals[id].home;
+    const home = homes[animals[id].lives], shared = { sound, onHearts, herd: home.herd, home, small, viewer: camera.position, pond: home.pond, trees: home.things ?? [] };
+    const a = animals[id].create({ ...shared, toy: toys.of(id)?.[0] }), [x, z, heading] = animals[id].home;
     Object.assign(a, { id, home, info: animals[id] });
     a.enter(home.x + x, home.z + z, heading);
-    a.child = a.info.createBaby({ ...shared, parent: a, toy: toys.of(id)[1] });
+    a.child = a.info.createBaby({ ...shared, parent: a, toy: toys.of(id)?.[1] });
     a.child.enter();
     const join = () => {
       for (const b of [a, a.child]) { herd.push(b); home.herd.push(b); scene.add(b.root); arriving.push({ b, size: b.root.scale.x, t: 0 }); b.root.scale.setScalar(0.01); }
@@ -86,26 +87,38 @@ function start() {
   }
   const family = (list) => list.flatMap((a) => [a, a.child]);
   const nameOf = (a) => a.info.name.toLowerCase();
-  const HINT = 'Which home shall we visit?', TIP = 'Tap an animal, the grass or the water';
+  const HINT = 'Which home shall we visit?', TIP = 'Tap an animal, the grass or the water', SEA_TIP = 'Tap someone, or the water, and they will come';
+  // the buttons come in two kinds: animals on land, and animals in water
+  const kindOf = (id) => animals[id] && (animals[id].place ?? 'land');
+  function sortBy(kind) {
+    document.querySelectorAll('#types button').forEach((b) => (b.ariaPressed = b.dataset.type === kind));
+    document.querySelectorAll('#picker [data-animal]').forEach((b) => (b.hidden = !!animals[b.dataset.animal] && kindOf(b.dataset.animal) !== kind));
+  }
   function choose(id) {
     wanted = animals[id] || homes[id] ? id : 'everyone';
     const one = herd.find((a) => a.id === wanted), all = wanted === 'everyone';
     chosen = one ? [one] : all ? grownups : grownups.filter((a) => a.home.id === wanted);
     document.body.dataset.animal = animals[wanted] ? wanted : 'everyone';
-    document.body.classList.toggle('map', all);
-    $('#hint').textContent = one ? `Tap the ${nameOf(one)}, the grass or the water` : all && grownups.length < ids.length ? 'The animals are coming!' : all ? HINT : TIP;
-    document.querySelectorAll('#picker button').forEach((b) => (b.ariaPressed = b.dataset.animal === wanted));
+    document.body.classList.toggle('map', all); const wetOnes = (one?.home ?? homes[animals[wanted]?.lives ?? wanted])?.tank;
+    document.body.classList.toggle('sea', !!wetOnes); $('[data-do=gallop] span').textContent = wetOnes ? 'Zoom' : 'Run';
+    $('#hint').textContent = one ? `Tap the ${nameOf(one)}${wetOnes ? ' or the water' : ', the grass or the water'}` : all && grownups.length < ids.length ? 'The animals are coming!' : all ? HINT : wetOnes ? SEA_TIP : TIP;
+    document.querySelectorAll('#picker [data-animal]').forEach((b) => (b.ariaPressed = b.dataset.animal === wanted));
+    if (!all) sortBy(kindOf(one?.id ?? wanted) ?? (['aquarium', 'wetland'].includes(wanted) ? 'water' : 'land'));
   }
   let built = 0;
-  document.querySelectorAll('#picker button').forEach((b) => animals[b.dataset.animal] && b.classList.add('waiting'));
-  choose(picked);
-  canvas.ariaLabel = `A zoo with a savanna, a wetland and lion rocks: ${ids.map((id) => animals[id].name.toLowerCase()).join(', ')} and their babies`;
+  document.querySelectorAll('#picker [data-animal]').forEach((b) => animals[b.dataset.animal] && b.classList.add('waiting'));
+  sortBy('land'); choose(picked);
+  canvas.ariaLabel = `A zoo with a savanna, a wetland, lion rocks and an aquarium: ${ids.map((id) => animals[id].name.toLowerCase()).join(', ')} and their babies`;
 
   const focus = new THREE.Vector3(), want = new THREE.Vector3();
   let column = 0, room = 0.8, navTop = 0; // navTop: height of the space the bottom buttons take
   function resize() {
     const w = innerWidth, h = innerHeight;
     renderer.setSize(w, h, false);
+    layout();
+  }
+  function layout() { // make room for the buttons
+    const w = innerWidth, h = innerHeight;
     camera.aspect = w / h;
     camera.fov = w < h ? 52 : 38;
     // shift the picture up a little so the buttons never cover the hooves
@@ -129,7 +142,7 @@ function start() {
   // A new place: set off gently, and look from the visitors' side, from higher up when there is more to see.
   function setOff() {
     glide = 0;
-    turning = { front: !animals[wanted], tilt: wanted === 'everyone' ? 0.6 : homes[wanted] ? 0.3 : 0.16 };
+    turning = { front: !animals[wanted], tilt: wanted === 'everyone' ? 0.6 : homes[wanted]?.tank ? 0.1 : homes[wanted] ? 0.3 : 0.16 };
   }
   controls.addEventListener('start', () => (turning = null)); // a finger always wins
   const round = new THREE.Spherical();
@@ -141,16 +154,18 @@ function start() {
     if (turning.front) round.theta -= round.theta * k;
     camera.position.setFromSpherical(round).add(focus);
   }
+  const tankView = () => Math.min(48, Math.max(23, 11 / slopeX() + 6)); // back far enough to see the whole tank
   function aimCamera() {
     want.set(0, 0, 0); mid.set(0, 0, 0);
     if (wanted === 'everyone') { // the whole zoo, like a map
-      want.set(1, 0, 15.5); mid.copy(want);
-      return Math.min(98, Math.max(25 / slopeX() + 8, 15 / (room * Math.tan((camera.fov * Math.PI) / 360))));
+      want.set(6.4, 0, 11); mid.copy(want);
+      return Math.min(112, Math.max(30.5 / slopeX() + 5, 18.5 / (room * Math.tan((camera.fov * Math.PI) / 360))));
     }
     if (!chosen.length) { // still on their way
       const h = homes[wanted] ?? homes[animals[wanted].lives];
-      want.set(h.x, 1.4, h.z); mid.copy(want); return camera.aspect < 1 ? 26 : 20;
+      want.set(h.x, h.tank ? 4.2 : 1.4, h.z); mid.copy(want); if (h.tank) return tankView(); return camera.aspect < 1 ? 26 : 20;
     }
+    if (homes[wanted]?.tank) { const h = homes[wanted]; want.set(h.x, 4.2, h.z); mid.copy(want); return tankView(); }
     right.setFromMatrixColumn(camera.matrixWorld, 0);
     let lo = Infinity, hi = -Infinity, dist = 0, tall = 0;
     for (const a of chosen) {
@@ -167,6 +182,9 @@ function start() {
     want.y = tall * (chosen.length > 1 ? 0.4 : 0.48) + (chosen.length > 1 ? 0 : chosen[0].root.position.y);
     if (chosen.length === 1 && !homes[wanted]) {
       // look mostly at the grown-up, a little towards its baby, and back off until both fit
+      if (chosen[0].info.view.leaps?.includes(chosen[0].state.mode)) { // stand back and look up at the top of the water, not to miss a leap
+        const { x, z, level } = world.tank; want.x = (want.x + x) / 2; want.z = (want.z + z) / 2; want.y = level - 1; mid.copy(want); return Math.max(17, 8 / slopeX());
+      }
       const [a] = chosen, { child: b } = a, slope = Math.tan((camera.fov * Math.PI) / 360) * camera.aspect * (1 - column / innerWidth) * 0.92;
       at.copy(b.root.position).sub(a.root.position).setY(0);
       want.addScaledVector(at, 0.25);
@@ -186,7 +204,7 @@ function start() {
     }
     return Math.min(camera.aspect < 1 ? 32 : 27, need);
   }
-  if (animals[wanted]) camera.position.set(1.7, 0.85, 5.4); else camera.position.set(0, wanted === 'everyone' ? 0.68 : 0.31, 1);
+  if (animals[wanted]) camera.position.set(1.7, 0.85, 5.4); else camera.position.set(0, wanted === 'everyone' ? 0.68 : homes[wanted]?.tank ? 0.1 : 0.31, 1);
   camera.lookAt(0, 0, 0); camera.updateMatrixWorld();
   reach = aimCamera();
   focus.copy(want);
@@ -200,12 +218,17 @@ function start() {
     [star, star?.child].forEach((b, i) => { if (b && !homes[wanted] && wanted !== 'everyone') world.peek[i].set(b.root.position.x, b.root.position.y + b.radius * 0.7, b.root.position.z, b.radius * 1.25); else world.peek[i].w = 0; });
     // a tree between the camera and its focus steps out of the picture, unless someone is eating from it
     view.setFromProjectionMatrix(sight4.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-    if (wanted === 'everyone') { for (const a of herd) a.root.visible = true; for (const k of [...world.far, ...trees.map((q) => q.root)]) k.visible = true; return; }
-    for (const k of world.far) k.visible = k.position.distanceTo(camera.position) > 13;
+    if (wanted === 'everyone') { for (const a of herd) a.root.visible = true; for (const k of [...world.far, ...trees.map((q) => q.root)]) k.visible = true; world.tank.show(true); return; }
+    // the big tank must not stand between the visitor and another home
+    const { x: tx, z: tz, r: tr } = world.tank, sea = chosen[0]?.home.tank || homes[animals[wanted]?.lives ?? wanted]?.tank;
+    sight.copy(focus).sub(camera.position).setY(0); off.set(tx, 0, tz).sub(camera.position).setY(0);
+    const inFront = off.dot(sight) / sight.length(), beside = Math.abs(off.x * sight.z - off.z * sight.x) / sight.length(), tankSeen = sea || !(off.length() < tr + 1.5 || (inFront > 0 && inFront < sight.length() && beside < tr + 1));
+    world.tank.show(tankSeen);
+    for (const k of world.far) k.visible = k.position.distanceTo(camera.position) > 13 && !(sea && k.position.z > tz + tr && Math.abs(k.position.x - tx) < tr + 6 && k.position.z < camera.position.z + 4);
     for (const k of trees) {
       sight.copy(focus).sub(camera.position).setY(0); off.copy(k.root.position).sub(camera.position).setY(0);
       const len = sight.length(), along = off.dot(sight) / len, side = Math.abs(off.x * sight.z - off.z * sight.x) / len;
-      k.root.visible = !(along > -2 && along < len - 1.5 && side < 1.5 + Math.max(0, 6 - along) * 0.3) || chosen.some((a) => a.state.eat?.tree === k && along > 3);
+      k.root.visible = !(along > -2 && along < len - 1.5 && side < (sea ? tr + 4 : 1.5 + Math.max(0, 6 - along) * 0.3)) || chosen.some((a) => a.state.eat?.tree === k && along > 3);
     }
     if (chosen.length) for (const a of herd) {
       off.copy(a.root.position).sub(camera.position).setY(0);
@@ -220,8 +243,8 @@ function start() {
       a.root.visible = off.length() > a.radius + 0.5 && a.inWay < (a.root.visible ? 2 : 0.8);
       // animals in another home, out of the picture, need not be drawn
       ball.center.copy(a.root.position); ball.radius = a.radius + 7;
-      if (!view.intersectsSphere(ball)) a.root.visible = false;
-      if (a.parent || !['idle', 'graze'].includes(a.state.mode)) continue;
+      if (!view.intersectsSphere(ball) || (!tankSeen && (a.home ?? a.parent.home).tank)) a.root.visible = false;
+      if (a.parent || a.home.tank || !['idle', 'graze'].includes(a.state.mode)) continue;
       if (along < 0 || along > len || Math.abs(side) > a.radius + along * 0.25) continue;
       const s = side < 0 ? -1 : 1;
       a.walkTo(at.copy(focus).setY(0).addScaledVector(sight, 3).add(off.set(-sight.z, 0, sight.x).multiplyScalar(s * (chosen[0].radius + a.radius + 1.2))));
@@ -249,8 +272,9 @@ function start() {
   }
 
   /* tapping */
-  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), spot = new THREE.Vector3();
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), spot = new THREE.Vector3(), view3 = new THREE.Plane();
   const aim = (e) => { ndc.set((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2); ray.setFromCamera(ndc, camera); };
+  const toyAt = () => toys.at(ray) ?? (chosen[0]?.home.tank && world.tank.toys.find((t) => ray.intersectObject(t.root, true).length)) ?? null;
   let down = null;
   canvas.addEventListener('pointerdown', (e) => { unlock(); down = [e.clientX, e.clientY]; });
   canvas.addEventListener('pointerup', (e) => {
@@ -264,12 +288,17 @@ function start() {
     if (!chosen.length) return;
     keeper.away();
     if (touched) { wake(); touched.hop(); }
-    else if (wanted !== 'everyone' && toys.at(ray)) {
+    else if (wanted !== 'everyone' && toyAt()) {
       // touch a toy and its owner comes to play
-      const { id } = toys.at(ray), owner = grownups.find((a) => a.id === id);
+      const { id } = toyAt(), owner = grownups.find((a) => a.id === id);
       if (!chosen.some((a) => a.id === id)) visit(id, true);
       if (owner) { wake(); keeper.play(owner); } // or it is still on its way
-    } else if (ray.ray.intersectPlane(plane, spot) && spot.length() < 90) {
+    } else if (chosen[0].home.tank && wanted !== 'everyone' && world.tank.sees(ray)) {
+      // everyone chosen swims to where the water was touched
+      wake(); view3.setFromNormalAndCoplanarPoint(camera.getWorldDirection(at), focus);
+      if (ray.ray.intersectPlane(view3, spot)) { sound.wade(); world.tank.bubble(spot, 8, 0.07, 0.3); chosen.forEach((a, i) => a.walkTo(at.copy(spot).add(off.set(Math.sin(i * 2.4) * 1.6, Math.cos(i * 2.4) * 1.1, i % 2 ? 1 : -1).multiplyScalar(chosen.length > 1 ? 1 : 0)))); }
+    } else if (wanted === 'everyone' && world.tank.sees(ray)) visit('aquarium');
+    else if (ray.ray.intersectPlane(plane, spot) && spot.length() < 90) {
       const there = homeAt(spot.x, spot.z), here = chosen[0].home;
       if (there && (wanted === 'everyone' || there.id !== here.id)) return visit(there.id); // off to another home
       if (wanted === 'everyone') return;
@@ -312,12 +341,16 @@ function start() {
   function visit(id, silent = false) {
     if (id === wanted) return;
     keeper.away(); closeFact();
-    if (animals[id]) crew.first(id); choose(id); setOff(); state.turn = 0; showMagic();
+    if (animals[id]) crew.first(id); choose(id); layout(); setOff(); state.turn = 0; showMagic();
     history.replaceState(null, '', '#' + id);
     if (!silent) say(animals[id] ? animals[id].name + '!' : homes[id] ? HOMES[id].hello : 'The whole zoo!');
   }
   addEventListener('hashchange', () => { const id = location.hash.slice(1); if (animals[id] || homes[id] || id === 'everyone') visit(id, true); }); // a bookmark opened while the zoo is already here
-  document.querySelectorAll('#picker button').forEach((b) => (b.onclick = () => { unlock(); hideHint(); visit(b.dataset.animal); }));
+  document.querySelectorAll('#types button').forEach((b) => (b.onclick = () => {
+    unlock(); sound.pop(); sortBy(b.dataset.type); layout();
+    say(b.dataset.type === 'water' ? 'These animals live in the water.' : 'These animals live on land.');
+  }));
+  document.querySelectorAll('#picker [data-animal]').forEach((b) => (b.onclick = () => { unlock(); hideHint(); visit(b.dataset.animal); }));
   const keeper = createKeeper({
     animals, grownups, chosen: () => chosen, group: () => HOMES[wanted]?.name ?? 'Our zoo', visit, camera, canvas, controls, scene, renderer, sound, say, wake, isNight: () => state.night,
     hint: (text) => { $('#hint').textContent = text || HINT; $('#hint').classList.toggle('gone', !text); },
@@ -326,7 +359,7 @@ function start() {
   const actions = {
     feed: () => { closeFact(); keeper.feed(); }, play: () => { closeFact(); keeper.play(); }, bath: () => { closeFact(); keeper.bath(); }, photo: () => { closeFact(); keeper.photo(); },
     gallop: () => { wake(); chosen.forEach((a) => a.gallop()); },
-    hello: () => { wake(); chosen.forEach((a, i) => [a, a.child].forEach((b, j) => setTimeout(() => state.night || b.hello(), i * 900 + j * 450))); },
+    hello: () => { wake(); chosen.forEach((a, i) => [a, a.child].forEach((b, j) => setTimeout(() => state.night || b.hello(), i * 900 + j * 450))); if (chosen.length === 1 && chosen[0].info.quiet) say(chosen[0].info.quiet); },
     magic: () => { const on = !allMagic(); family(chosen).forEach((a) => a.magic(on)); showMagic(); if (on) sound.sparkle(); },
     night: () => setNight(!state.night),
     fact: showFact,
@@ -385,7 +418,7 @@ function start() {
       if (k === 1) arriving.splice(i, 1);
     }
     glide += dt;
-    const need = aimCamera(), ease = 1 - Math.exp(-2.6 * dt * Math.min(1, 0.15 + glide * 0.9));
+    const need = aimCamera(), ease = 1 - Math.exp(-(chosen.length === 1 && chosen[0].home.tank ? 4.2 : 2.6) * dt * Math.min(1, 0.15 + glide * 0.9));
     world.update(dt, time, herd, mid, reach); toys.update(dt, time);
     const zoom = reach;
     reach += (need - reach) * ease;

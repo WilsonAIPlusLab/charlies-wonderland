@@ -244,6 +244,7 @@ export function sculptShape(spec) {
   const g = buildGeometry(spec, makeSkeleton(spec));
   return { index: new Uint32Array(g.index.array), ...lighter(g.index.array, g.attributes.position.array), attributes: Object.fromEntries(Object.entries(g.attributes).map(([n, a]) => [n, [a.array, a.itemSize]])) };
 }
+export const shapeOf = (name) => shapes.get(name);
 export function learnShape(name, { index, far, cell, attributes }) {
   const g = new THREE.BufferGeometry().setIndex(new THREE.BufferAttribute(index, 1)), light = new THREE.BufferGeometry().setIndex(new THREE.BufferAttribute(far, 1));
   for (const [n, [array, size]] of Object.entries(attributes)) { const a = new THREE.BufferAttribute(array, size); g.setAttribute(n, a); light.setAttribute(n, a); }
