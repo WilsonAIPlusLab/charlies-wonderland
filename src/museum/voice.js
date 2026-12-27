@@ -54,6 +54,8 @@ function speak(text, rate, pitch, twice) {
 export const touched = () => { voice.touched = voice.clock; voice.next = null; };
 export const quietFor = () => voice.clock - voice.touched;
 export const interrupt = () => { voice.until = 0; voice.next = null; };
+// a page opened from a link may not make a sound before the first touch: show the words, and a tap on them says them
+export const show = (text) => { voice.last = text; $('#caption span').textContent = text; $('#caption').hidden = false; };
 export const again = () => voice.last && utter(voice.last);
 export const hush = () => { voice.now = voice.next = null; voice.until = 0; stopTape(); synth?.cancel(); };
 // has the last sentence been said to its end? (a silent device goes by the length of the sentence)

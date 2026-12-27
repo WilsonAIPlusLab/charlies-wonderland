@@ -24,7 +24,7 @@ import './style.css';
 import * as THREE from 'three';
 import { backdrop, createPicture, studio } from './picture.js';
 import { sound, unlock, setMuted } from './sound.js';
-import { again, finished, hush, interrupt, listen, quietFor, say, touched, utter } from './voice.js';
+import { again, finished, hush, interrupt, listen, quietFor, say, show, touched, utter } from './voice.js';
 import { touchBox } from './things.js';
 import { createFloat } from './float.js';
 import { createMagnet } from './magnet.js';
@@ -212,7 +212,7 @@ function start() {
 
   /* buttons */
   const nav = $('nav'), order = Object.keys(SPOTS);
-  let lastTap = -9; const twice = () => { const again = time - lastTap < 0.4; if (!again) lastTap = time; return again; }; // small hands often tap twice: the second tap is not a new wish
+  let lastTap = -999; const twice = () => { const t = performance.now(), again = t - lastTap < 400; if (!again) lastTap = t; return again; }; // small hands often tap twice: the second tap is not a new wish
   function showActions(list) {
     const asking = !!list && !tale, all = tale ? [{ ...MINE, run: () => endStory() }] : list ?? now.actions; glowing = null;
     const had = nav.contains(document.activeElement) && document.activeElement.matches(':focus-visible') && document.activeElement.dataset.do;
@@ -417,7 +417,7 @@ function start() {
     teach(dt);
     picture.render();
   }
-  visit(first, false); open = true;
+  visit(first, false); if (now !== HALL) show(now.hello); open = true;
   lookNow.copy(look); eyeNow.copy(eye); shiftNow.copy(shift); dim = now.dark ? 1 : 0; paint.set(now.color);
   const clock = new THREE.Timer();
   renderer.setAnimationLoop(() => { clock.update(); watchSpeed(clock.getDelta()); step(Math.min(clock.getDelta(), 0.05)); });
