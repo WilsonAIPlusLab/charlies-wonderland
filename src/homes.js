@@ -29,7 +29,7 @@ export const HOMES = {
     name: 'Aquarium', x: 27.2, z: -15.6, r: 13, face: 'dolphin',
     // one huge tank. reef: [direction, metres from the glass, size, height]; kelp: [direction, metres from the glass]
     tank: { floor: 0.5, level: 8.6, station: 3.5, reef: [[3.35, 1.9, 1.7, 0.95], [3.75, 1.7, 1.35, 0.8], [2.95, 1.5, 1.1, 0.8], [4.55, 1.5, 1.25, 0.75], [5.35, 1.7, 1.5, 0.85], [5.7, 1.4, 1.0, 0.7], [0.35, 1.3, 1.0, 0.7], [1.95, 1.1, 0.75, 0.6], [1.1, 1.1, 0.8, 0.6]], kelp: [[4.15, 1.3], [4.9, 1.4], [6.1, 1.2], [2.5, 1.2], [0.75, 1.0]] },
-    hello: 'This is the aquarium! Sharks, an orca, a white whale and dolphins all swim in one huge tank.',
+    hello: 'This is the aquarium! Whales, sharks, dolphins, a sea lion, a turtle, a manta ray and an octopus all share one huge tank.',
   },
 };
 export const homeList = Object.entries(HOMES).map(([id, h]) => Object.assign(h, { id }));

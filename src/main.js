@@ -88,8 +88,8 @@ function start() {
   const family = (list) => list.flatMap((a) => [a, a.child]);
   const nameOf = (a) => a.info.name.toLowerCase();
   const HINT = 'Which home shall we visit?', TIP = 'Tap an animal, the grass or the water', SEA_TIP = 'Tap someone, or the water, and they will come';
-  // the buttons come in two kinds: animals on land, and animals in water
-  const kindOf = (id) => animals[id] && (animals[id].place ?? 'land');
+  // the buttons come in two kinds: the aquarium's animals are in water, all the others (the pond's too) on land
+  const kindOf = (id) => animals[id] && (animals[id].lives === 'aquarium' ? 'water' : 'land');
   function sortBy(kind) {
     document.querySelectorAll('#types button').forEach((b) => (b.ariaPressed = b.dataset.type === kind));
     document.querySelectorAll('#picker [data-animal]').forEach((b) => (b.hidden = !!animals[b.dataset.animal] && kindOf(b.dataset.animal) !== kind));
@@ -103,7 +103,7 @@ function start() {
     document.body.classList.toggle('sea', !!wetOnes); $('[data-do=gallop] span').textContent = wetOnes ? 'Zoom' : 'Run';
     $('#hint').textContent = one ? `Tap the ${nameOf(one)}${wetOnes ? ' or the water' : ', the grass or the water'}` : all && grownups.length < ids.length ? 'The animals are coming!' : all ? HINT : wetOnes ? SEA_TIP : TIP;
     document.querySelectorAll('#picker [data-animal]').forEach((b) => (b.ariaPressed = b.dataset.animal === wanted));
-    if (!all) sortBy(kindOf(one?.id ?? wanted) ?? (['aquarium', 'wetland'].includes(wanted) ? 'water' : 'land'));
+    if (!all) sortBy(kindOf(one?.id ?? wanted) ?? (wanted === 'aquarium' ? 'water' : 'land'));
   }
   let built = 0;
   document.querySelectorAll('#picker [data-animal]').forEach((b) => animals[b.dataset.animal] && b.classList.add('waiting'));
@@ -187,10 +187,11 @@ function start() {
       }
       const [a] = chosen, { child: b } = a, slope = Math.tan((camera.fov * Math.PI) / 360) * camera.aspect * (1 - column / innerWidth) * 0.92;
       at.copy(b.root.position).sub(a.root.position).setY(0);
+      const loose = a.home.tank && at.length() > 2.6; if (loose) at.setLength(2.6); // a pup far off may leave the picture
       want.addScaledVector(at, 0.25);
-      at.copy(b.root.position).sub(want);
+      at.copy(b.root.position).sub(want); if (loose) at.setLength(Math.min(at.length(), 2.2));
       const nearer = at.x * -right.z + at.z * right.x, base = Math.max(dist * (camera.aspect < 1 ? 1.32 : 1), (tall * 1.15) / (room * 2 * Math.tan((camera.fov * Math.PI) / 360)));
-      return Math.min(base * 1.6, Math.max(base, (Math.abs(at.dot(right)) + b.radius) / slope + nearer));
+      return Math.min(base * (a.home.tank ? 1.35 : 1.6), Math.max(base, (Math.abs(at.dot(right)) + b.radius) / slope + nearer));
     }
     // aim at the middle of the group as seen from here
     want.addScaledVector(right, (lo + hi) / 2 - want.dot(right));
@@ -237,7 +238,7 @@ function start() {
       const len = sight.length();
       sight.divideScalar(len);
       const along = off.dot(sight), side = -off.x * sight.z + off.z * sight.x;
-      const inWay = along > 0 && along < len - Math.min(0.8, chosen[0].radius * 0.6) && Math.abs(side) < a.radius + Math.max(0, 4 - along) * 0.5; // close ones loom large
+      const inWay = (sea && off.length() < a.radius + 3 && along < len - 0.5) || along > 0 && along < len - Math.min(0.8, chosen[0].radius * 0.6) && Math.abs(side) < a.radius + Math.max(0, 4 - along) * 0.5; // close ones loom large
       // if stepping aside takes too long, vanish until the view is clear
       a.inWay = inWay ? Math.min(2.5, (a.inWay ?? 0) + dt) : Math.max(0, (a.inWay ?? 0) - dt * 2);
       a.root.visible = off.length() > a.radius + 0.5 && a.inWay < (a.root.visible ? 2 : 0.8);
@@ -348,7 +349,7 @@ function start() {
   addEventListener('hashchange', () => { const id = location.hash.slice(1); if (animals[id] || homes[id] || id === 'everyone') visit(id, true); }); // a bookmark opened while the zoo is already here
   document.querySelectorAll('#types button').forEach((b) => (b.onclick = () => {
     unlock(); sound.pop(); sortBy(b.dataset.type); layout();
-    say(b.dataset.type === 'water' ? 'These animals live in the water.' : 'These animals live on land.');
+    say(b.dataset.type === 'water' ? 'These animals live in the aquarium.' : 'These are the land animals.');
   }));
   document.querySelectorAll('#picker [data-animal]').forEach((b) => (b.onclick = () => { unlock(); hideHint(); visit(b.dataset.animal); }));
   const keeper = createKeeper({
@@ -418,7 +419,7 @@ function start() {
       if (k === 1) arriving.splice(i, 1);
     }
     glide += dt;
-    const need = aimCamera(), ease = 1 - Math.exp(-(chosen.length === 1 && chosen[0].home.tank ? 4.2 : 2.6) * dt * Math.min(1, 0.15 + glide * 0.9));
+    const need = aimCamera(), ease = 1 - Math.exp(-(chosen.length === 1 && chosen[0].home.tank ? (chosen[0].state.mode === 'run' ? 7 : 4.2) : 2.6) * dt * Math.min(1, 0.15 + glide * 0.9));
     world.update(dt, time, herd, mid, reach); toys.update(dt, time);
     const zoom = reach;
     reach += (need - reach) * ease;

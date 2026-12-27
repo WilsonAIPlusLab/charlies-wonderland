@@ -4,7 +4,7 @@ import { mix, smoothstep } from './lib/sdf.js';
 import { sea, seaCode, seaPaint, wet } from './sea.js';
 
 // The aquarium: one huge round tank that can be looked into from every side, and everything in it that is not one of
-// the zoo's own animals: sand, reef, kelp, schools of fish, a turtle, a ray, bubbles and splashes.
+// the zoo's own animals: sand, reef, kelp, schools of fish, a ray, bubbles and splashes.
 
 const TAU = Math.PI * 2, RINGS = 12, DROPS = 320, AIR = 260;
 
@@ -136,6 +136,9 @@ export function createAquarium(scene, home, { small }) {
   const kelp = new THREE.InstancedMesh(kg, km, fronds.length);
   fronds.forEach(([a, out], i) => { const x = Math.cos(a) * (R - out), z = Math.sin(a) * (R - out); o.position.set(x, F + wave(x, z) - 0.05, z); o.rotation.set(0, rnd() * TAU, 0); o.scale.set(1.5, 3.2 + rnd() * 4, 1.5); o.updateMatrix(); kelp.setMatrixAt(i, o.matrix); kelp.setColorAt(i, c.setHSL(0.2 + rnd() * 0.07, 0.55, 0.27 + rnd() * 0.12)); });
   group.add(kelp);
+  // kelp right before the visitor's eyes makes way
+  const strands = fronds.map((_, i) => { const m = new THREE.Matrix4(); kelp.getMatrixAt(i, m); return { m, x: m.elements[12], z: m.elements[14], k: 1 }; }), thin = new THREE.Matrix4(), lean = new THREE.Matrix4();
+  const partKelp = (eye) => strands.forEach((s, i) => { const k = smoothstep(2.4, 4.2, Math.hypot(s.x + X - eye.x, s.z + Z - eye.z)); if (Math.abs(k - s.k) < 0.02 && k !== 0 && k !== 1 || k === s.k) return; s.k = k; kelp.setMatrixAt(i, lean.copy(s.m).multiply(thin.makeScale(k, k, k))); kelp.instanceMatrix.needsUpdate = true; });
 
   /* ---------- small fish in schools ---------- */
   // one fish, nose towards +x, a metre long; it wriggles by itself
@@ -189,26 +192,9 @@ export function createAquarium(scene, home, { small }) {
     }
   }
 
-  /* ---------- a sea turtle and an eagle ray, gliding round ---------- */
+  /* ---------- an eagle ray, gliding round ---------- */
   const paintedBy = (g, f) => { const p = g.attributes.position, col = []; for (let i = 0; i < p.count; i++) { c.set(f(p.getX(i), p.getY(i), p.getZ(i))); col.push(c.r, c.g, c.b); } g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); return g; };
   const skin = wet(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 }));
-  const turtle = new THREE.Group(), flippers = [];
-  {
-    const shell = new THREE.SphereGeometry(1, 40, 24), p = shell.attributes.position;
-    for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i); p.setXYZ(i, x * 0.52, (y > 0 ? y * 0.21 : y * 0.1), z * 0.42 * (1 + x * 0.18)); }
-    shell.computeVertexNormals();
-    const plate = (x, z) => { let a = 9, b = 9; for (const [q, s] of [[0.34, 0], [0.1, 0], [-0.14, 0], [-0.36, 0], [0.24, 0.24], [0, 0.27], [-0.24, 0.22], [0.24, -0.24], [0, -0.27], [-0.24, -0.22]]) { const d = Math.hypot(x - q, z - s); if (d < a) { b = a; a = d; } else if (d < b) b = d; } return b - a; };
-    const M = (g, x, y, z, to = turtle) => { const m = new THREE.Mesh(g, skin); m.position.set(x, y, z); m.castShadow = true; to.add(m); return m; };
-    M(paintedBy(shell, (x, y, z) => (y < -0.01 ? '#f0dc9a' : plate(x, z) < 0.035 ? '#d8b76a' : '#7a5a2e')), 0, 0, 0);
-    M(paintedBy(new THREE.SphereGeometry(0.13, 20, 16).scale(1.25, 0.9, 0.95), (x, y, z) => (Math.sin(x * 70) * Math.sin(y * 70) * Math.sin(z * 70) > 0.18 ? '#5b6b3a' : '#a8b06a')), 0.62, 0.02, 0);
-    for (const s of [1, -1]) M(paintedBy(new THREE.SphereGeometry(0.026, 10, 8), () => '#140d0a'), 0.7, 0.05, 0.095 * s);
-    for (const [x, s, len, wide] of [[0.33, 1, 0.62, 0.15], [0.33, -1, 0.62, 0.15], [-0.4, 1, 0.3, 0.12], [-0.4, -1, 0.3, 0.12]]) {
-      const h = new THREE.Group(); h.position.set(x, -0.02, 0.27 * s); turtle.add(h);
-      const g = new THREE.SphereGeometry(1, 18, 12).scale(wide, 0.025, len / 2).translate(0, 0, (len / 2) * s); g.rotateY(-s * (x > 0 ? 0.65 : 0.9));
-      M(paintedBy(g, (x, y, z) => (Math.sin(x * 55) * Math.sin(z * 55) > 0.3 ? '#5b6b3a' : '#a8b06a')), 0, 0, 0, h); flippers.push([h, s, x > 0]);
-    }
-    turtle.scale.setScalar(1.25); group.add(turtle);
-  }
   const ray = new THREE.Group(); let wings;
   {
     const g = new THREE.PlaneGeometry(2, 2, 40, 24).rotateX(-Math.PI / 2), p = g.attributes.position, col = [];
@@ -226,10 +212,7 @@ export function createAquarium(scene, home, { small }) {
     ray.scale.setScalar(1.2); group.add(ray);
   }
   function moveGuests(t) {
-    const a = -t * 0.075 + 1, r = R * 0.72; turtle.position.set(Math.cos(a) * r, 6.3 + Math.sin(t * 0.17) * 1.2, Math.sin(a) * r); turtle.rotation.set(0.06, -a + Math.PI / 2, Math.cos(t * 0.17) * 0.15, 'YZX');
-    const beat = Math.sin(t * 1.5), glide = 0.4 + 0.6 * Math.max(0, Math.sin(t * 0.3));
-    for (const [h, s, front] of flippers) h.rotation.set(front ? s * beat * 0.55 * glide : s * 0.1 * Math.sin(t * 1.5 + 1), front ? s * 0.25 * Math.cos(t * 1.5) * glide : 0, 0);
-    const b = t * 0.1 + 3.4, q = R * 0.62; ray.position.set(Math.cos(b) * q, F + 1.15 + Math.sin(t * 0.23) * 0.45, Math.sin(b) * q); ray.rotation.set(-0.12, -b - Math.PI / 2, 0, 'YZX');
+    const b = t * 0.1 + 3.4, q = R * 0.62; ray.position.set(Math.cos(b) * q, F + 1.15 + Math.sin(t * 0.23) * 0.45, Math.sin(b) * q); ray.rotation.set(-0.12, -b - Math.PI / 2, 0, 'YZX'); ray.visible = !api.viewer || Math.hypot(ray.position.x + X - api.viewer.x, ray.position.y - api.viewer.y, ray.position.z + Z - api.viewer.z) > 4; // not right before the visitor's eyes
     for (const { m, rest } of wings) { const p = m.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const z = rest[i * 3 + 2]; p.setY(i, rest[i * 3 + 1] + z * z * 0.42 * Math.sin(t * 2.1 - Math.abs(z) * 1.3)); } p.needsUpdate = true; }
   }
 
@@ -264,13 +247,22 @@ export function createAquarium(scene, home, { small }) {
   const mist = Array.from({ length: 18 }, () => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: puffMap, transparent: true, depthWrite: false })); s.visible = false; group.add(s); return s; }); let nextMist = 0;
   const blow = (p, size = 1) => { for (let i = 0; i < 6; i++) { const s = mist[nextMist++ % 18]; s.visible = true; s.position.set(p.x - X, p.y, p.z - Z); s.userData = { t: -i * 0.05, v: (1.8 + i * 0.45) * size, size, x: (Math.random() - 0.5) * 0.7 * size }; } };
 
+  // an octopus's ink: a dark cloud that spreads and fades
+  const inky = Array.from({ length: 14 }, () => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: puffMap, color: '#1a1024', transparent: true, depthWrite: false })); m.visible = false; group.add(m); return m; });
+  const inkUp = (p, size = 1) => inky.forEach((m, i) => { m.visible = true; m.position.set(p.x - X, p.y, p.z - Z); m.userData = { t: -i * 0.03, size, v: new THREE.Vector3((Math.random() - 0.5) * 1.6, Math.random() * 0.9, (Math.random() - 0.5) * 1.6).multiplyScalar(size) }; });
+
   /* ---------- things to eat and to play with ---------- */
   const one = (g, m, size) => { const q = new THREE.Mesh(g, m); q.scale.setScalar(size); return q; };
-  const single = fishPaint(SILVER), pink = seaPaint({ color: '#f3a6a0' }), shellRed = seaPaint({ color: '#e2542f' }), ink = seaPaint({ color: '#160f12' });
+  const single = fishPaint(SILVER), pink = seaPaint({ color: '#f3a6a0' }), shellRed = seaPaint({ color: '#e2542f' }), ink = seaPaint({ color: '#160f12' }), grassA = seaPaint({ color: '#4f9a35' }), grassB = seaPaint({ color: '#7fbf4a' }), starRed = seaPaint({ color: '#f07a2c' }), bottleGold = seaPaint({ color: '#ffc02e' });
   const make = {
     fish: (s = 1) => one(herring, single, 0.5 * s),
     squid: (s = 1) => { const q = new THREE.Group(); q.add(one(new THREE.ConeGeometry(0.075, 0.3, 14).rotateZ(-Math.PI / 2).translate(0.13, 0, 0), pink, 1)); q.add(one(new THREE.SphereGeometry(0.07, 14, 10).translate(-0.05, 0, 0), pink, 1)); q.add(one(new THREE.SphereGeometry(1, 12, 8).scale(0.07, 0.008, 0.13).translate(0.2, 0, 0), pink, 1)); for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU; q.add(one(new THREE.CapsuleGeometry(0.011, 0.17, 3, 6).rotateZ(Math.PI / 2).translate(-0.17, Math.sin(a) * 0.035, Math.cos(a) * 0.035), pink, 1)); } for (const z of [1, -1]) q.add(one(new THREE.SphereGeometry(0.018, 8, 6).translate(-0.06, 0.02, 0.062 * z), ink, 1)); q.scale.setScalar(s * 1.2); return q; },
     crab: (s = 1) => { const q = new THREE.Group(); q.add(one(new THREE.SphereGeometry(1, 18, 12).scale(0.11, 0.06, 0.15), shellRed, 1)); for (const z of [1, -1]) { q.add(one(new THREE.SphereGeometry(0.045, 10, 8).scale(1.3, 0.7, 0.8).translate(0.15, 0.02, 0.13 * z), shellRed, 1), one(new THREE.SphereGeometry(0.014, 8, 6).translate(0.09, 0.075, 0.035 * z), ink, 1)); for (let i = 0; i < 3; i++) q.add(one(new THREE.CapsuleGeometry(0.012, 0.13, 3, 6).rotateX(Math.PI / 2 + 0.5 * z).translate(0.05 - i * 0.06, -0.02, 0.2 * z), shellRed, 1)); } q.scale.setScalar(s * 1.3); return q; },
+    // a little bed of seagrass, a cloud of plankton, and two toys
+    seagrass: (s = 1) => { const q = new THREE.Group(); for (let i = 0; i < 16; i++) { const a = i * 2.4, r = 0.035 * Math.sqrt(i), m = one(new THREE.SphereGeometry(1, 6, 8).scale(0.016, 0.21, 0.006).translate(0, 0.2, 0), i % 3 ? grassA : grassB, 1); m.position.set(Math.cos(a) * r, 0, Math.sin(a) * r); m.rotation.set(Math.sin(a) * 0.28, a, Math.cos(a) * -0.28); m.scale.y = 0.75 + (i % 4) * 0.14; q.add(m); } q.scale.setScalar(s * 1.25); return q; },
+    plankton: (s = 1) => { const m = new THREE.InstancedMesh(new THREE.SphereGeometry(0.022, 6, 5).scale(1.8, 1, 1), shellRed, 130), k = new THREE.Matrix4(), e = new THREE.Vector3(); for (let i = 0; i < 130; i++) { e.randomDirection().multiplyScalar(1.15 * Math.cbrt(Math.random())); m.setMatrixAt(i, k.makeRotationY(i).setPosition(e.x, e.y, e.z * 0.7)); } m.frustumCulled = false; m.scale.setScalar(s); return m; },
+    star: (s = 1) => { const q = new THREE.Group(); for (let i = 0; i < 5; i++) q.add(one(new THREE.SphereGeometry(1, 10, 8).scale(0.1, 0.024, 0.036).translate(0.075, 0, 0).rotateY((i / 5) * TAU), starRed, 1)); q.scale.setScalar(s * 1.15); return q; },
+    bottle: (s = 1) => { const q = new THREE.Group(); q.add(one(new THREE.CapsuleGeometry(0.085, 0.16, 6, 18), bottleGold, 1), one(new THREE.CylinderGeometry(0.06, 0.06, 0.07, 18).translate(0, 0.19, 0), shellRed, 1)); q.scale.setScalar(s); return q; },
   };
   const food = (kind, s) => { const q = make[kind](s); q.visible = false; scene.add(q); return q; };
   // puffs of sand
@@ -296,7 +288,7 @@ export function createAquarium(scene, home, { small }) {
   /* ---------- where one can swim ---------- */
   const back = new THREE.Vector3();
   const api = {
-    x: X, z: Z, r: R, level: L, floor: F, bed, solids, group, bubble, hoop, ring, splash, blow, food, sandUp, ball, kelpBit,
+    x: X, z: Z, r: R, level: L, floor: F, bed, solids, group, bubble, hoop, ring, splash, blow, ink: inkUp, food, sandUp, ball, kelpBit,
     // the reef's cleaning station, where little fish nibble the sharks clean
     station: new THREE.Vector3(X + Math.cos(home.tank.station) * (R - 5.2), F + 2.9, Z + Math.sin(home.tank.station) * (R - 5.2)),
     // how far p is outside the water, `m` metres from the glass; the way back is left in `back`
@@ -317,7 +309,7 @@ export function createAquarium(scene, home, { small }) {
       if (!group.visible) return;
       sea.uSeaTime.value = t;
       for (const r of rings) r.z += dt;
-      moveSchools(t, dt, swimmers); moveGuests(t);
+      moveSchools(t, dt, swimmers); moveGuests(t); if (api.viewer) { partKelp(api.viewer); kelpBit.root.visible = kelpBit.held || kelpBit.root.position.distanceTo(api.viewer) > 4; }
       // a stream of bubbles from the reef
       if (Math.random() < dt * 5) bubble(v.set(X + Math.cos(home.tank.station + 0.5) * (R - 3.4), F + 1.3, Z + Math.sin(home.tank.station + 0.5) * (R - 3.4)).clone(), 1, 0.06, 0.05);
       air.forEach((b, i) => {
@@ -325,6 +317,7 @@ export function createAquarium(scene, home, { small }) {
         const s = b.live ? b.s : 0; bubbles.setMatrixAt(i, m4.makeScale(s, s * 0.85, s).setPosition(b.p));
       });
       bubbles.instanceMatrix.needsUpdate = true;
+      for (const m of inky) if (m.visible) { const d = m.userData; d.t += dt; if (d.t > 0) { d.v.multiplyScalar(Math.exp(-1.6 * dt)); m.position.addScaledVector(d.v, dt); } m.scale.setScalar(d.size * (0.3 + Math.max(0, d.t) * 0.75)); m.material.opacity = d.t < 0 ? 0 : 0.9 * Math.max(0, 1 - d.t / 3); if (d.t > 3) m.visible = false; }
       for (const h of hoops) if (h.m.visible) { h.t += dt; h.m.position.addScaledVector(h.v, dt); h.v.multiplyScalar(Math.exp(-0.12 * dt)); h.m.scale.setScalar(h.size * smoothstep(-0.1, 0.5, h.t) * (1 + h.t * 0.1)); if (h.t > 9 || h.m.position.y > L - 0.2 || h.gone) { h.m.visible = false; h.gone = false; } }
       let any = false;
       wetAir.forEach((d, i) => { if (d.live) { d.v.y -= d.g * dt; d.p.addScaledVector(d.v, dt); if (d.p.y < L - 0.05) d.live = false; else any = true; } const s = d.live ? d.s : 0; drops.setMatrixAt(i, m4.makeScale(s, s * 1.2, s).setPosition(d.p)); });

@@ -4,7 +4,7 @@ A website for young children with two parts, the zoo and the science museum. `we
 
 ## The zoo
 
-An interactive 3D world. Part one is the zoo, and a zebra, a giraffe, a lion, an elephant, a hippo, a rhino, a gazelle, a flamingo, an ostrich, a warthog, a meerkat, a crocodile, an orca, a white whale, a dolphin, a reef shark and a hammerhead live in four homes joined by a path (a savanna, a wetland, Lion Rocks and an aquarium), each with a baby that follows it (add `#giraffe`, `#lion` and so on to the address to start with just one).
+An interactive 3D world. Part one is the zoo, and a zebra, a giraffe, a lion, an elephant, a hippo, a rhino, a gazelle, a flamingo, an ostrich, a warthog, a meerkat, a crocodile, an orca, a white whale, a dolphin, a reef shark, a hammerhead, a sea turtle, an octopus, a manta ray and a sea lion live in four homes joined by a path (a savanna, a wetland, Lion Rocks and an aquarium), each with a baby that follows it (add `#giraffe`, `#lion` and so on to the address to start with just one).
 
 - `npm run dev`: work on it at http://localhost:5173
 - `npm run build`: makes `dist/index.html`, which opens with a double-click, and `dist/animals/`, the ready-made animals. Keep the two together
@@ -17,7 +17,7 @@ An interactive 3D world. Part one is the zoo, and a zebra, a giraffe, a lion, an
 
 To keep the picture smooth, every animal also has a light version (`src/lib/lighter.js`), used when it is far away and for its shadow; still scenery is joined into single pieces (`src/lib/fuse.js`); and on the map, shadows are redrawn every third picture and things smaller than a dot are left out.
 
-The aquarium is one huge round tank: `src/aquarium.js` (glass, reef, kelp, fish, bubbles), `src/sea.js` (how water colours what is in it), `src/animals/swimmer.js` (how sea animals swim), `src/animals/loft.js` (how they are sculpted) and `src/animals/tricks.js` (how each one eats and plays). The animals' buttons come in two kinds, on land and in water: an animal in `src/animals/index.js` with `place: 'water'` is in the second.
+The aquarium is one huge round tank: `src/aquarium.js` (glass, reef, kelp, fish, bubbles), `src/sea.js` (how water colours what is in it), `src/animals/swimmer.js` (how sea animals swim), `src/animals/strokes.js` (flippers, wings and arms), `src/animals/loft.js` (how they are sculpted) and `src/animals/tricks.js` (how each one eats and plays). The animals' buttons come in two kinds, on land and in water: those whose `lives` is the aquarium are in the second, all the others in the first.
 
 `src/world.js` is the grounds, `src/peek.js` melts away fences and plants that would hide the chosen animal, `src/pond.js` the waterholes, `src/trees.js` the trees giraffes eat from, `src/animals/meals.js` how each animal eats, `src/animals/` holds one file per animal on a shared engine, `quadruped.js`, with `birds.js` for necks and wings (the rules are in `index.js`),
 and `src/main.js` connects the camera, taps and buttons.

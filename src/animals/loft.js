@@ -64,9 +64,13 @@ export function sculptSea(spec) {
     // each tail joint takes over from the one before it
     let share = rest; w[at.root] = share;
     tails.forEach(([n, jx], k) => { const soft = (k ? tails[k - 1][1] - jx : 0.5 * (hx - jx)) * 0.5, next = share * smoothstep(jx + soft, jx - soft, x); w[k ? at[tails[k - 1][0]] : at.root] -= next; w[at[n]] = next; share = next; });
-    for (const p of shape.fins) if (p.bone) {
+    for (const p of shape.fins) if (p.bone || p.bones) {
       const d = p.f(x, y, p.pair ? s : z), k = smoothstep(0.03, 0.16, p.f.along(x, y, p.pair ? s : z) / p.len) * smoothstep(detail * 1.6, 0, d) * (shape.f.skin(x, y, z) > -detail ? 1 : 0);
-      if (k > 0) { for (let j = 0; j < w.length; j++) w[j] *= 1 - k; w[at[p.bone + (z > 0 ? 'R' : 'L')]] += k; }
+      if (k > 0) {
+        for (let j = 0; j < w.length; j++) w[j] *= 1 - k;
+        const side = z > 0 ? 'R' : 'L', t = p.f.along(x, y, p.pair ? s : z); let part = k; // a long one has several joints, each taking over from the last
+        (p.bones ?? [p.bone]).forEach((b, j) => { const next = p.bones?.[j + 1] ? part * smoothstep(p.joints[j + 1] - 0.09, p.joints[j + 1] + 0.09, t) : 0; w[at[b + side]] += part - next; part = next; });
+      }
     }
     let inside = 0;
     if (slit) {

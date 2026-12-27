@@ -9,7 +9,7 @@ const bump = (a, b, c, t) => smoothstep(a, b, t) * smoothstep(c, b, t);
 
 // Food stays with the scene; each animal keeps its own few pieces.
 const larder = new WeakMap();
-const snacks = (me, kind, n, size) => { let list = larder.get(me); if (!list) larder.set(me, (list = Array.from({ length: n }, () => me.tank.food(kind, size)))); list.forEach((q) => { q.visible = false; q.rotation.set(0, 0, 0); }); return list; };
+const snacks = (me, kind, n, size) => { const mine = larder.get(me) ?? larder.set(me, {}).get(me), list = (mine[kind] ??= Array.from({ length: n }, () => me.tank.food(kind, size))); list.forEach((q) => { q.visible = false; q.rotation.set(0, 0, 0); }); return list; };
 const tidy = (list) => list.forEach((q) => (q.visible = false));
 
 // Take something into the mouth. `wide`: how far the jaw opens.
@@ -204,4 +204,141 @@ export const hammerTricks = {
   },
   *run(me) { yield* laps(me, 6, me.spec.fast); },
   *tap(me) { yield* wiggle(1.4, 0.55)(me); },
+};
+
+/* ---------- sea turtle: nibbles seagrass; holds still while little fish clean its shell ---------- */
+export const turtleTricks = {
+  *own(me) { yield* me.hold(5, () => ({ to: me.ahead(5, me.P.y - 0.8), speed: me.spec.speed * 0.8, reach: 0.9 })); }, // a long glide
+  *feed(me) {
+    const { tank } = me, tufts = snacks(me, 'seagrass', me.baby ? 1 : 3, me.baby ? 0.6 : 1), a = Math.atan2(me.P.z - tank.z, me.P.x - tank.x) + 0.9;
+    try {
+      tufts.forEach((g, i) => { const r = tank.r * 0.5; g.position.set(tank.x + Math.cos(a + i * 0.22) * r, 0, tank.z + Math.sin(a + i * 0.22) * r); g.position.y = tank.bed(g.position.x, g.position.z) - 0.02; g.visible = true; g.userData.s ??= g.scale.x; g.scale.setScalar(g.userData.s); });
+      for (const g of tufts) {
+        const top = g.position.clone(); top.y += 0.3 * g.userData.s;
+        yield* me.go(top, { byMouth: true, near: 0.16, speed: me.spec.speed * 1.5, quick: 1.7, max: 9, pose: (far) => ({ jaw: 0.4 * smoothstep(0.9, 0.3, far) }) });
+        const at = me.P.clone(), face = me.S.heading; let bites = 0;
+        yield* me.hold(2.7, (k, t) => { const n = Math.floor(t / 0.9); if (n > bites) { bites = n; me.sound.munch(); g.scale.set(g.userData.s, g.userData.s * (1 - n * 0.3), g.userData.s); } return { at, face, pitch: -0.42, jaw: 0.34 * Math.max(0, Math.sin(t * 7)), nod: 0.16 * Math.sin(t * 7), look: 0.25 * Math.sin(t * 3.5), reach: 0.5 }; }); // tug, tug
+        g.visible = false;
+      }
+      me.hearts();
+    } finally { tidy(tufts); }
+  },
+  *play(me) {
+    const { tank } = me, c = tank.station, p = c.clone().add(V(0, me.baby ? -0.9 : 0.1, me.baby ? 0.9 : 0)); yield* me.go(p, { near: 0.9, max: 10, speed: me.spec.speed * 2 });
+    if (!me.baby) tank.guest = me;
+    try { yield* me.hold(11, (k, t) => { if (!me.baby && Math.random() < 0.02) me.sound.pop(); return { at: p, face: seenFrom(me) + 0.9, turn: 0.35, reach: 1, pitch: 0.12 * Math.sin(t * 0.8), roll: 0.14 * Math.sin(t * 0.6), nod: 0.2 }; }); } finally { if (tank.guest === me) tank.guest = null; }
+    me.hearts();
+  },
+  *run(me) { yield* laps(me, 6, me.spec.fast); },
+  *hello(me) { yield* faceVisitor(me, 3.4, (k, t) => ({ paddle: 1, nod: 0.18 * Math.sin(t * 5), pitch: 0.2 })); },
+  *tap(me) { yield* faceVisitor(me, 1.8, (k, t) => ({ nod: 0.3 * Math.sin(t * 7), roll: 0.25 * Math.sin(t * 3.5) })); },
+  // it sleeps on the sand, beside the reef
+  *sleep(me) { const { tank } = me, a = Math.atan2(me.P.z - tank.z, me.P.x - tank.x), r = tank.r * 0.52, p = V(tank.x + Math.cos(a) * r, 0, tank.z + Math.sin(a) * r); p.y = tank.bed(p.x, p.z) + me.girth * 0.6 + 0.24; yield* me.go(p, { near: 0.5, max: 12 }); for (;;) yield { at: p, reach: 0.75, nod: -0.12 }; },
+};
+
+/* ---------- octopus: walks on its arms, changes colour, pounces on crabs, squirts a bottle about ---------- */
+const SAND = [0.62, 0.52, 0.33], ROCK = [0.2, 0.25, 0.3], RED = [0.72, 0.06, 0.03], PALE = [0.78, 0.68, 0.6];
+export const octopusTricks = {
+  *roam(me, goal) {
+    const pick = Math.random();
+    if (pick < 0.5) { me.S.mood = Math.random() < 0.5 ? null : SAND; yield* me.crawl(goal.clone()); }
+    else if (pick < 0.72) { me.S.mood = null; yield* me.go(goal, { near: 0.9, max: 9 }); }
+    else { me.S.mood = [SAND, ROCK, null][Math.floor(Math.random() * 3)]; yield* me.crawl(me.ahead(0.6), { max: 2 }); yield* me.hold(4, () => ({ stand: 1 })); } // sits, and looks like the sand
+  },
+  *feed(me) {
+    const { tank } = me, crab = snacks(me, 'crab', 1, me.baby ? 0.55 : 0.95)[0], p = V();
+    try {
+      for (let i = 0; i < (me.baby ? 1 : 2); i++) {
+        p.copy(me.ahead(3.4)); me.inside(p, 4); const run = Math.random() * 6; p.y = tank.bed(p.x, p.z) + 0.07; crab.position.copy(p); crab.visible = true;
+        const scuttle = (t) => { crab.position.x = p.x + Math.sin(t * 1.4 + run) * 0.35; crab.position.z = p.z + Math.cos(t * 1.4 + run) * 0.35; crab.position.y = tank.bed(crab.position.x, crab.position.z) + 0.07; crab.rotation.y = t * 1.4; };
+        yield* me.crawl(p.clone(), { near: 1.5, max: 6, speed: 0.6, pose: (f, t) => { scuttle(t); return { mood: SAND }; } }); // creeping up
+        // up, and down on top of it like a parachute
+        const over = crab.position.clone(), from = me.P.clone(), rest = me.foot(over.clone());
+        yield* me.hold(1.5, (k, t) => { const u = smoothstep(0, 0.8, k); return { at: V(mix(from.x, over.x, u), mix(from.y, rest.y + 0.12, u) + Math.sin(u * Math.PI) * 1.1, mix(from.z, over.z, u)), stand: 1, cover: smoothstep(0.1, 0.5, k), mood: RED }; });
+        tank.sandUp(over, 14, 0.8); me.sound.crunch(); crab.visible = false;
+        yield* me.hold(1.8, (k, t) => { if (t % 0.6 < 0.02) me.sound.munch(); return { at: rest, stand: 1, cover: 1 - 0.5 * k, mood: RED }; });
+      }
+      me.S.mood = null; me.hearts();
+    } finally { tidy([crab]); }
+  },
+  *play(me) { // a squirt of water sends the bottle off, and round it comes again
+    const { tank } = me, bottle = snacks(me, 'bottle', 1, me.baby ? 0.6 : 1)[0], h = 0.62 * me.SIZE, spot = me.inside(me.P.clone(), 4.6); me.S.mood = null;
+    try {
+      yield* me.crawl(spot, { near: 0.4, max: 6, speed: 0.6 }); const c = me.foot(me.P.clone()), way = seenFrom(me) + (me.baby ? 2.4 : 0.8), near = V(c.x + Math.cos(way) * 1.0, c.y + h, c.z - Math.sin(way) * 1.0); bottle.position.copy(near); bottle.visible = true;
+      for (let i = 0; i < 4; i++) {
+        let shot = false; const side = i % 2 ? 1 : -1;
+        yield* me.hold(3, (k, t) => {
+          if (t > 0.5 && !shot) { shot = true; me.sound.blow(2); const from = V(c.x + Math.cos(way) * 0.35, near.y, c.z - Math.sin(way) * 0.35); tank.bubble(from, 16, 0.05, 0.25); }
+          const u = Math.max(0, (t - 0.5) / 2.5), out = Math.sin(Math.PI * Math.pow(u, 0.6)) * 2.3, turn = way + side * Math.sin(u * TAU * 0.5) * u * 0.9 * (1 - u) * 3; bottle.position.set(c.x + Math.cos(turn) * (1.0 + out), near.y + out * 0.28, c.z - Math.sin(turn) * (1.0 + out)); bottle.rotation.set(t * 3 * side, turn, t * 2);
+          return { at: c, stand: 1, face: way, turn: 2, wave: t > 0.35 && t < 0.8 ? 0.4 : 0, poke: u > 0.85 ? 0.8 : 0, mood: shot && u < 0.4 ? RED : null };
+        });
+      }
+      me.hearts();
+    } finally { tidy([bottle]); }
+  },
+  *run(me) { me.tank.ink(me.mouth(V()), me.SIZE); me.sound.blow(4); me.S.mood = PALE; yield* laps(me, 5, me.spec.fast * 0.5); me.S.mood = null; }, // a cloud of ink, and away!
+  *hello(me) { const c = me.foot(me.inside(me.P.clone(), 1.6)); yield* me.hold(4.4, (k, t) => ({ at: c, stand: 1, face: seenFrom(me), turn: 2, wave: smoothstep(0.2, 0.35, k) * smoothstep(1, 0.88, k) })); },
+  *tap(me) { const c = me.P.clone(), st = me.S.stand > 0.5 ? 1 : 0; for (const m of [RED, SAND, ROCK, [0.35, 0.1, 0.45]]) yield* me.hold(0.6, () => ({ at: c, stand: st, face: me.S.heading, mood: m, tuck: 0.4 })); me.S.mood = null; },
+  *sleep(me) { const { tank } = me, a = tank.station, p = V(a.x + (me.baby ? 1.1 : -0.9), 0, a.z + 0.6); yield* me.crawl(p, { max: 16, speed: 0.6 }); const c = me.foot(me.P.clone()); for (;;) yield { at: c, stand: 1, tuck: 1, mood: PALE }; },
+};
+
+/* ---------- manta ray: head over heels through its food; leaps, and lands flat ---------- */
+export const mantaTricks = {
+  *own(me) { if (Math.random() < 0.5) yield* me.hold(TAU / 1.1, () => ({ speed: 1.35, flip: 1.1 })); else yield* me.go(me.ahead(5), { max: 4, near: 1 }); },
+  *feed(me) {
+    const { tank } = me, cloud = snacks(me, 'plankton', 1, me.baby ? 0.6 : 1)[0], r = me.baby ? 0.75 : 1.3, spin = me.baby ? 1.5 : 1.12, n = me.baby ? 2 : 3;
+    const a = Math.atan2(me.P.z - tank.z, me.P.x - tank.x) + 2.2, c = V(tank.x + Math.cos(a) * tank.r * 0.26, me.baby ? 5.6 : 4.4, tank.z + Math.sin(a) * tank.r * 0.26), low = c.clone().setY(c.y - r);
+    try {
+      cloud.position.copy(c); cloud.visible = true; const s = cloud.userData.s ??= cloud.scale.x; cloud.scale.setScalar(s);
+      yield* me.go(low, { near: 1.5, max: 6, speed: r * spin * 1.5, pose: (far) => ({ scoop: smoothstep(4, 1, far) }) });
+      const from = cloud.position.clone(), to = me.P.clone().add(V(0, r, 0)); // round and round the cloud
+      yield* me.hold((TAU * n) / spin, (k, t) => { cloud.position.lerpVectors(from, to, smoothstep(0, 1.6, t)); cloud.scale.setScalar(s * mix(1, 0.12, k)); if (!me.baby && Math.random() < 0.03) me.sound.gulp(); return { speed: r * spin, flip: spin, scoop: 1, jaw: 0 }; });
+      me.hearts();
+    } finally { tidy([cloud]); }
+  },
+  *play(me) { yield* me.leap(me.baby ? 0.9 : 1.5); me.sound.thump(); yield* me.hold(1.4, () => ({ to: me.ahead(5), speed: me.spec.speed * 1.3 })); yield* me.leap(me.baby ? 0.9 : 1.5); me.sound.thump(); me.hearts(); },
+  *run(me) { yield* laps(me, 6, me.spec.fast); },
+  *hello(me) { yield* me.go(me.inside(me.viewer ? me.viewer.clone().setY(me.P.y + 0.5) : me.ahead(4), 3), { speed: me.spec.speed * 1.5, near: 1.6, max: 4 }); yield* me.hold(TAU / 1.4, () => ({ speed: 1.3, flip: 1.4 })); }, // shows its white tummy
+  *tap(me) { yield* spin(2)(me); },
+};
+
+/* ---------- sea lion: catches fish thrown in at the top; drops a starfish and chases it ---------- */
+export const sealionTricks = {
+  *own(me) { if (Math.random() < 0.6) yield* spin(1.6)(me); else yield* me.hold(TAU / 2.4, () => ({ speed: me.spec.speed, flip: 2.4 })); },
+  *feed(me) {
+    const { tank } = me, fish = snacks(me, 'fish', 1, me.baby ? 0.5 : 0.85)[0];
+    try {
+      for (let i = 0; i < (me.baby ? 1 : 3); i++) {
+        const a = Math.atan2(me.P.z - tank.z, me.P.x - tank.x) + 0.8, r = tank.r * 0.42, p = V(tank.x + Math.cos(a) * r, tank.level + 2, tank.z + Math.sin(a) * r); let sank = false; fish.position.copy(p); fish.visible = true; let fall = 0;
+        yield* me.go(fish.position, { byMouth: true, near: 0.34, max: 7, speed: me.spec.fast * 0.62, quick: 1.8, steep: true, pose: (far, t) => {
+          if (!sank) { fall = t; fish.position.y = p.y - 5 * t * t; if (fish.position.y < tank.level) { sank = true; tank.splash(p.x, p.z, 0.4); me.sound.pop(); } } else { const u = t - fall; fish.position.set(p.x + Math.sin(u * 2) * 0.3, tank.level - 0.2 - u * 0.55, p.z); }
+          fish.rotation.set(t * 1.5, t, 0.6); return { jaw: 0.5 * smoothstep(1.3, 0.5, far) };
+        } });
+        yield* bite(me, fish, { wide: 0.5, max: 2, speed: me.spec.speed * 1.5 }); yield* spin(1)(me);
+      }
+      me.hearts();
+    } finally { tidy([fish]); }
+  },
+  *play(me) {
+    const { tank } = me, star = snacks(me, 'star', 1, me.baby ? 0.6 : 1)[0], m = V(), hold = () => { star.position.copy(me.mouth(m)); star.rotation.set(0.3, me.S.heading, 0); };
+    try {
+      star.position.copy(me.ahead(3)); star.position.y = tank.bed(star.position.x, star.position.z) + 0.05; star.visible = true;
+      yield* me.go(star.position, { byMouth: true, near: 0.6, max: 6, speed: me.spec.speed * 1.5, quick: 1.7, steep: true, pose: (far) => ({ jaw: 0.4 * smoothstep(1, 0.3, far) }) });
+      const pick = function* () { const f = star.position.clone(); yield* me.hold(0.25, (k) => { star.position.lerpVectors(f, me.mouth(m), k); return { to: me.ahead(3), speed: 1, jaw: 0.4 * (1 - k) }; }); };
+      yield* pick();
+      for (let i = 0; i < (me.baby ? 2 : 3); i++) {
+        const up = me.inside(V(mix(me.P.x, tank.x, 0.5) + (i % 2 ? 1.5 : -1.5), 6.6, mix(me.P.z, tank.z, 0.5)), 3); yield* me.go(up, { near: 0.9, max: 6, speed: me.spec.speed * 1.4, pose: () => { hold(); return { jaw: 0.12 }; } });
+        const vy = V(Math.cos(me.S.heading) * 1.3, 1.1, -Math.sin(me.S.heading) * 1.3); me.sound.pop(); // toss!
+        const drop = (dt) => { vy.y = Math.max(-0.62, vy.y - 1.6 * dt); vy.x *= 1 - 0.7 * dt; vy.z *= 1 - 0.7 * dt; star.position.addScaledVector(vy, dt); star.position.y = Math.max(star.position.y, tank.bed(star.position.x, star.position.z) + 0.05); star.rotation.x += 3 * dt; star.rotation.z += 2 * dt; };
+        let last = 0; yield* me.hold(0.9, (k, t) => { drop(t - last); last = t; return { to: star.position, speed: 0.6, spin: TAU * smoothstep(0, 1, k) }; });
+        last = 0; yield* me.go(star.position, { byMouth: true, near: 0.45, max: 4, speed: me.spec.fast * 0.55, quick: 1.9, steep: true, pose: (far, t) => { drop(t - last); last = t; return { jaw: 0.42 * smoothstep(1.1, 0.4, far) }; } }); yield* pick();
+      }
+      me.hearts(); yield* me.hold(1, () => { hold(); return { to: me.ahead(3), speed: 1, jaw: 0.12 }; });
+    } finally { tidy([star]); }
+  },
+  *run(me) { for (let i = 0; i < 4; i++) yield* me.leap(me.baby ? 0.6 : 0.9); },
+  *hello(me) { yield* faceVisitor(me, 3.2, (k, t) => ({ pitch: 0.5, nod: 0.25 + 0.2 * Math.sin(t * 9), jaw: 0.42 * Math.abs(Math.sin(t * 5)) * smoothstep(1, 0.8, k), paddle: 0.8 })); },
+  *tap(me) { yield* spin(1.1)(me); },
+  // it dozes at the top, on its side, with one flipper out in the air
+  *sleep(me) { const { tank } = me, p = me.inside(me.P.clone(), 3); p.y = tank.level - me.girth * 0.35; me.S.sky = true; yield* me.go(p, { near: 0.9, max: 9 }); p.x = me.P.x; p.z = me.P.z; for (;;) { const dt = yield { at: p, roll: -1.35, raise: 1, face: me.S.heading + 0.1, turn: 0.04 }; void dt; } },
 };

@@ -18,7 +18,6 @@
  *   createBaby({ ..., parent }) returns the same kind of thing; it follows its parent by itself.
  *
  *   view: where the camera looks (x ahead of the feet, height) and how far away it sits.
- *   place: 'water' for those that spend their days in it; all the others live on land.
  *   quiet: what to say instead, when it has no voice.
  *   lives: which home in homes.js; home: starting spot from the middle of it [x, z, heading].
  */
@@ -31,11 +30,15 @@ import { createGazelle, createGazelleBaby } from './gazelle.js';
 import { createGiraffe, createGiraffeBaby } from './giraffe.js';
 import { createHippo, createHippoBaby } from './hippo.js';
 import { createLion, createLionBaby } from './lion.js';
+import { createManta, createMantaBaby } from './manta.js';
 import { createMeerkat, createMeerkatBaby } from './meerkat.js';
+import { createOctopus, createOctopusBaby } from './octopus.js';
 import { createOrca, createOrcaBaby } from './orca.js';
 import { createOstrich, createOstrichBaby } from './ostrich.js';
 import { createRhino, createRhinoBaby } from './rhino.js';
+import { createSealion, createSealionBaby } from './sealion.js';
 import { createHammerhead, createHammerheadBaby, createReefShark, createReefSharkBaby } from './shark.js';
+import { createTurtle, createTurtleBaby } from './turtle.js';
 import { createWarthog, createWarthogBaby } from './warthog.js';
 import { createZebra, createZebraBaby } from './zebra.js';
 
@@ -109,7 +112,6 @@ export const animals = {
     create: createHippo,
     createBaby: createHippoBaby,
     view: { focus: [0.45, 0.9], distance: 7, height: 1.9 },
-    place: 'water',
     lives: 'wetland', home: [-1.4, 1.6, -0.5],
     facts: [
       'A hippo can open its mouth wider than you are tall!',
@@ -222,7 +224,6 @@ export const animals = {
     create: createCrocodile,
     createBaby: createCrocodileBaby,
     view: { focus: [0.25, 0.3], distance: 5.4, height: 1.45 },
-    place: 'water',
     lives: 'wetland', home: [-5.2, 6.6, -0.35],
     facts: [
       'Crocodiles were already here when dinosaurs were alive!',
@@ -240,7 +241,6 @@ export const animals = {
     create: createOrca,
     createBaby: createOrcaBaby,
     view: { focus: [0.2, 0.3], distance: 12.5, height: 1, leaps: ['run'] },
-    place: 'water',
     lives: 'aquarium', home: [-3, 2, 0.2],
     facts: [
       'An orca is the biggest dolphin of all!',
@@ -257,7 +257,6 @@ export const animals = {
     create: createBeluga,
     createBaby: createBelugaBaby,
     view: { focus: [0.2, 0.2], distance: 9, height: 0.8 },
-    place: 'water',
     lives: 'aquarium', home: [4, 4, 2.6],
     facts: [
       'White whales are also called belugas.',
@@ -274,7 +273,6 @@ export const animals = {
     create: createDolphin,
     createBaby: createDolphinBaby,
     view: { focus: [0.1, 0.1], distance: 6.6, height: 0.6, leaps: ['run', 'toy'] },
-    place: 'water',
     lives: 'aquarium', home: [1, -4, 0.5],
     facts: [
       'Dolphins are not fish. They come up to the top to breathe air.',
@@ -291,7 +289,6 @@ export const animals = {
     create: createReefShark,
     createBaby: createReefSharkBaby,
     view: { focus: [0.05, 0.05], distance: 4.6, height: 0.4 },
-    place: 'water',
     lives: 'aquarium', home: [-6, -3, 1.2],
     quiet: 'Shh! Sharks have no voice. The shark says hello with a wiggle.',
     facts: [
@@ -309,7 +306,6 @@ export const animals = {
     create: createHammerhead,
     createBaby: createHammerheadBaby,
     view: { focus: [0.1, 0.1], distance: 6.4, height: 0.6 },
-    place: 'water',
     lives: 'aquarium', home: [6, -5, 2.2],
     quiet: 'Shh! Sharks have no voice. The hammerhead says hello with a wiggle.',
     facts: [
@@ -319,6 +315,72 @@ export const animals = {
       'Hammerheads often swim together in a big group.',
       'Little fish nibble hammerheads to keep them clean.',
       'A hammerhead’s mouth is underneath its head.',
+    ],
+  },
+  turtle: {
+    name: 'Sea Turtle',
+    create: createTurtle,
+    createBaby: createTurtleBaby,
+    view: { focus: [0.1, 0.1], distance: 5.2, height: 0.5 },
+    lives: 'aquarium', home: [-2, 7, 0.8],
+    quiet: 'Shh! Sea turtles are very quiet. The turtle waves its flippers instead.',
+    facts: [
+      'A sea turtle has flippers, not feet.',
+      'Green sea turtles eat seagrass and algae.',
+      'Little fish nibble a turtle’s shell to keep it clean.',
+      'A sleeping sea turtle can stay under the water for hours.',
+      'Sea turtles come up to the top to breathe air.',
+      'Baby turtles hatch from eggs in the warm sand.',
+      'A sea turtle can swim very, very far across the sea.',
+    ],
+  },
+  octopus: {
+    name: 'Octopus',
+    create: createOctopus,
+    createBaby: createOctopusBaby,
+    view: { focus: [0.05, 0.1], distance: 4.4, height: 0.5 },
+    lives: 'aquarium', home: [7, 2, 1],
+    quiet: 'Shh! An octopus has no voice. It says hello with a wave.',
+    facts: [
+      'An octopus has eight arms!',
+      'An octopus has three hearts.',
+      'An octopus can change its colour.',
+      'An octopus squirts water to zoom away. It swims backwards!',
+      'An octopus walks on the sand with its arms.',
+      'When an octopus is scared, it squirts a cloud of ink.',
+      'Octopuses are very clever. Some like to play with bottles!',
+    ],
+  },
+  manta: {
+    name: 'Manta Ray',
+    create: createManta,
+    createBaby: createMantaBaby,
+    view: { focus: [0, 0], distance: 8.6, height: 0.6, leaps: ['toy'] },
+    lives: 'aquarium', home: [2, 8, 3],
+    quiet: 'Shh! Manta rays have no voice. It turns a loop to say hello.',
+    facts: [
+      'A manta ray flaps its fins like wings.',
+      'Manta rays eat tiny animals called plankton.',
+      'Manta rays turn head over heels to catch their food.',
+      'Two scoops beside its mouth help push the food in.',
+      'A manta ray can jump right out of the water!',
+      'Manta rays are fish, and they breathe with gills.',
+    ],
+  },
+  sealion: {
+    name: 'Sea Lion',
+    create: createSealion,
+    createBaby: createSealionBaby,
+    view: { focus: [0.15, 0.1], distance: 6, height: 0.6, leaps: ['run'] },
+    lives: 'aquarium', home: [-8, 1, 0.4],
+    facts: [
+      'Sea lions bark like dogs.',
+      'Young sea lions love to play with starfish.',
+      'A sea lion has little ears you can see.',
+      'A sea lion sleeps at the top with a flipper in the air.',
+      'A mother sea lion knows her baby by its smell.',
+      'Sea lions can jump out of the water while they swim.',
+      'Sea lions come up to the top to breathe air.',
     ],
   },
 };

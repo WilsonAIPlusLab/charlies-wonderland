@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { clamp, mix, smoothstep } from '../lib/sdf.js';
 import { wet } from '../sea.js';
 import { sculptSea } from './loft.js';
+import { jet, strokes } from './strokes.js';
 import { learnShape, shapeOf, SUN_ONLY } from './quadruped.js';
 
 // The engine for animals that swim. Whales and dolphins beat their tails up and down and come up to breathe; sharks
@@ -24,7 +25,7 @@ function skin(spec, uniforms) {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aDark; varying float vIn; varying vec3 vRest;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvIn = aDark; vRest = position;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-        varying float vIn; varying vec3 vRest; uniform float uMagic, uTime, uMud;
+        varying float vIn; varying vec3 vRest; uniform float uMagic, uTime, uMud; uniform vec4 uMood;
         vec3 rainbow(float h) { return pow(clamp(abs(fract(h + vec3(0., .667, .333)) * 6. - 3.) - 1., 0., 1.), vec3(1.6)); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         float shine = 1.;
@@ -52,15 +53,15 @@ const eyeKit = () => (eyeStuff ??= {
 
 export function createSwimmer(spec, { sound, onHearts, herd = [], home = null, parent = null, viewer = null, sculpt = null }) {
   if (sculpt) return sculpt(spec);
-  const SIZE = spec.scale ?? 1, radius = spec.radius * SIZE, girth = spec.girth * SIZE, { tank } = home, whale = spec.kind === 'whale', baby = !!parent;
-  const name = spec.from ?? spec.id, uniforms = { uMagic: { value: 0 }, uTime: { value: 0 }, uMud: { value: 0 } };
+  const SIZE = spec.scale ?? 1, radius = spec.radius * SIZE, girth = spec.girth * SIZE, { tank } = home, whale = spec.kind === 'whale', air = whale || spec.air, vertical = whale || spec.vertical, baby = !!parent;
+  const name = spec.from ?? spec.id, uniforms = { uMagic: { value: 0 }, uTime: { value: 0 }, uMud: { value: 0 }, uMood: { value: new THREE.Vector4() } };
   if (!shapeOf(name)) learnShape(name, sculptSea(spec));
   const whole = shapeOf(name), { light, cell } = whole.userData, root = new THREE.Group(), P = root.position;
   root.rotation.order = 'YZX'; root.scale.setScalar(SIZE);
 
   /* ----- skeleton ----- */
   const at = Object.fromEntries(spec.bones.map(([n, x, y, z = 0]) => [n, new THREE.Vector3(x, y, z)])), tails = spec.bones.map((b) => b[0]).filter((n) => /^t\d/.test(n));
-  const above = (n) => (n === 'root' ? null : n === 'jaw' ? 'head' : tails.indexOf(n) > 0 ? tails[tails.indexOf(n) - 1] : 'root');
+  const over = Object.fromEntries(spec.bones.map((b) => [b[0], b[4]])), above = (n) => over[n] ?? (n === 'root' ? null : n === 'jaw' ? 'head' : tails.indexOf(n) > 0 ? tails[tails.indexOf(n) - 1] : 'root');
   const bones = spec.bones.map(([n]) => Object.assign(new THREE.Bone(), { name: n })), B = Object.fromEntries(bones.map((b) => [b.name, b]));
   for (const b of bones) { const a = above(b.name); b.position.copy(at[b.name]); if (a) { b.position.sub(at[a]); B[a].add(b); } }
   const mesh = new THREE.SkinnedMesh(whole, skin(spec, uniforms)); mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.add(B.root); root.add(mesh);
@@ -73,11 +74,11 @@ export function createSwimmer(spec, { sound, onHearts, herd = [], home = null, p
   const { f } = spec.form, side = (x, y, far) => { let a = spec.eyeAt ? far * 0.8 : 0, b = far; if (f(x, y, a) > 0) a = 0; for (let i = 0; i < 24; i++) { const m = (a + b) / 2; if (f(x, y, m) < 0) a = m; else b = m; } return a; };
   const kit = eyeKit(), eyes = [1, -1].map((s) => {
     const [x, y, big] = spec.eye, r = 0.062 * big * (baby ? 1.2 : 1), e = new THREE.Group(), add = (g, m, sx, sy, sz, px, py, pz) => { const q = new THREE.Mesh(g, m); q.scale.set(sx * r, sy * r, sz * r); q.position.set(px * r, py * r, pz * r * s); e.add(q); return q; };
-    e.position.set(x, y, (side(x, y, 0.8) - r * 0.35) * s).sub(at.head); if (spec.eyeAt) e.rotation.y = -0.25 * s;
+    e.position.set(x, y, ((spec.eyeZ ?? side(x, y, 0.8)) - r * 0.35) * s).sub(at[spec.eyeOn ?? 'head']); if (spec.eyeAt) e.rotation.y = -0.25 * s;
     add(kit.ball, kit.rim, 1.35, 1.12, 0.62, 0, 0, 0);
     if (spec.iris) { add(kit.ball, spec.irisPaint ??= wet(new THREE.MeshStandardMaterial({ color: spec.iris, roughness: 0.2 })), 1, 1, 0.8, 0, 0, 0.12); add(kit.ball, kit.black, spec.slitEye, 0.72, 0.5, 0, 0, 0.55); } else add(kit.ball, kit.black, 1, 0.95, 0.8, 0, 0, 0.12);
     add(kit.dot, kit.white, 0.24, 0.24, 0.2, 0.28, 0.36, 0.84); add(kit.dot, kit.white, 0.12, 0.12, 0.1, -0.26, -0.24, 0.9);
-    B.head.add(e); e.userData.y = 1; return e;
+    B[spec.eyeOn ?? 'head'].add(e); e.userData.y = 1; return e;
   });
   const teeth = [];
   if (spec.teeth) {
@@ -93,7 +94,9 @@ export function createSwimmer(spec, { sound, onHearts, herd = [], home = null, p
     }
     spec.toothShapes.forEach((g, up) => {  const bone = up ? 'head' : 'jaw', m = new THREE.Mesh(g, spec.enamel); m.position.copy(at[bone]).negate(); B[bone].add(m); teeth.push(m); });
   }
-  if (whale) {
+  if (spec.ears) for (const s of [1, -1]) { const m = new THREE.Mesh(new THREE.ConeGeometry(0.013, 0.058, 10).rotateZ(1.9), spec.earPaint ??= wet(new THREE.MeshStandardMaterial({ color: '#4a2c1b', roughness: 0.6 }))); m.position.set(spec.ears[0] - 0.02, spec.ears[1], spec.ears[2] * s).sub(at.head); m.rotation.y = 0.5 * s; B.head.add(m); }
+  if (spec.whiskers) for (const s of [1, -1]) for (let i = 0; i < 5; i++) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.0012, 0.0028, 0.17, 5).translate(0, 0.085, 0), spec.hair ??= wet(new THREE.MeshLambertMaterial({ color: '#e9dcc4' }))); m.position.set(spec.whiskers[0] - (i % 2) * 0.02, spec.whiskers[1] - (i - 2) * 0.007, spec.whiskers[2] * s).sub(at.head); m.rotation.set(s * (1.62 + (i - 2) * 0.16), 0, 0.5 + (i % 2) * 0.2); B.head.add(m); }
+  if (whale || spec.tongue) {
     // a pink tongue, seen when the mouth opens
     const { corner } = spec.slit, len = (spec.nose[0] - corner) * 0.62, m = new THREE.Mesh(kit.ball, spec.tonguePaint ??= wet(new THREE.MeshStandardMaterial({ color: '#e07a80', roughness: 0.5 })));
     m.scale.set(len * 0.6, len * 0.07, len * 0.24); m.position.set(corner + len * 0.75, spec.slit.y(corner + len * 0.75) - spec.slit.half - len * 0.05, 0).sub(at.jaw); B.jaw.add(m);
@@ -114,7 +117,7 @@ export function createSwimmer(spec, { sound, onHearts, herd = [], home = null, p
   };
   function somewhere(out) {
     const [lo, hi] = spec.depth;
-    if (parent) { out.randomDirection().multiplyScalar(3.2).add(parent.root.position); } // a pup stays about, but minds itself
+    if (parent) { out.randomDirection().multiplyScalar(2.3).add(parent.root.position); } // a pup stays about, but minds itself
     else { const a = Math.atan2(P.z - tank.z, P.x - tank.x) + side0 * (0.5 + Math.random() * 1.5), r = tank.r * (0.25 + 0.5 * Math.sqrt(Math.random())); out.set(tank.x + Math.cos(a) * r, 0, tank.z + Math.sin(a) * r); if (Math.random() < 0.22) side0 = -side0; }
     out.y = parent ? clamp(out.y, lo, hi) : mix(lo, hi, Math.random()); return inside(out);
   }
@@ -138,7 +141,7 @@ export function createSwimmer(spec, { sound, onHearts, herd = [], home = null, p
     },
     *puff() {
       root.updateMatrixWorld(); root.localToWorld(v.set(...spec.hole, 0)); if (v.y < tank.level) v.y = tank.level;
-      tank.blow(v, 0.5 * Math.sqrt(SIZE * spec.size / 3)); tank.ring(v.x, v.z, 0.6); if (!baby) sound.blow(spec.size); yield* me.hold(0.5, () => ({ to: ahead(3), speed: spec.speed * 0.7 }));
+      if (whale) tank.blow(v, 0.5 * Math.sqrt(SIZE * spec.size / 3)); tank.ring(v.x, v.z, 0.6); if (!baby && whale) sound.blow(spec.size); yield* me.hold(0.5, () => ({ to: ahead(3), speed: spec.speed * 0.7 }));
     },
     // out of the water in one great arc
     *leap(high = spec.leap) {
@@ -160,6 +163,9 @@ export function createSwimmer(spec, { sound, onHearts, herd = [], home = null, p
       yield* me.hold(sec + 2.4, (k, t) => ({ at: p.setY(mix(tank.level - radius * 1.25, tank.level - radius * 0.62, smoothstep(0.4, 1.8, t) * smoothstep(1, 0.8, k))), pitch: 1.42 * smoothstep(0, 0.12, k) * smoothstep(1, 0.86, k), turn: 0.5, face: S.heading + 0.5 }));
       S.sky = false; S.air = spec.breath;
     },
+    // down on the sand, on its feet (or arms)
+    foot: (p) => { p.y = tank.bed(p.x, p.z) + spec.stands * SIZE; return p; },
+    *crawl(to, { speed = 0.34, near = 0.5, max = 12, pose = null } = {}) { inside(to, 2.6); return yield* me.go(me.foot(to), { speed, near, max, quick: 1.3, pose: (far, t) => ({ stand: 1, pitch: 0, ...pose?.(far, t) }) }); },
     ahead: (m, y = P.y) => inside(dir(new THREE.Vector3()).setY(0).normalize().multiplyScalar(m).add(P).setY(y)),
     burst: (n = 8, size = 0.05) => tank.bubble(mouth(new THREE.Vector3()), n, size * Math.sqrt(spec.size * SIZE), 0.1 * spec.size * SIZE),
     hearts: () => onHearts(api.headPosition()),
@@ -169,14 +175,14 @@ export function createSwimmer(spec, { sound, onHearts, herd = [], home = null, p
   // what it does when nobody asks anything of it
   function* life() {
     for (;;) {
-      if (S.still) { yield { to: ahead(4), speed: whale ? 0.06 : 0.28 }; continue; }
-      if (S.night) { S.mode = 'sleep'; yield* whale ? doze() : slow(); continue; }
+      if (S.still) { yield { to: ahead(4), speed: whale ? 0.06 : spec.still ?? (spec.stands ? 0 : 0.28), stand: spec.stands ? 1 : 0 }; continue; }
+      if (S.night) { S.mode = 'sleep'; if (spec.tricks.sleep) { yield* until(spec.tricks.sleep(me), () => !S.night || S.still); S.sky = false; } else yield* whale ? doze() : slow(); continue; }
       S.mode = 'idle';
-      if (whale && S.air < 0) { yield* me.breathe(); continue; }
+      if (air && S.air < 0) { yield* me.breathe(); continue; }
       if (baby && whale) { yield* beside(); continue; }
       if (Math.random() < 0.3 && spec.tricks.own && !baby) { yield* spec.tricks.own(me); continue; }
       somewhere(goal);
-      yield* until(me.go(goal, { near: radius * 0.6 + 0.8, max: 14 }), () => S.still || S.night || (whale && S.air < 0));
+      yield* until(spec.tricks.roam ? spec.tricks.roam(me, goal) : me.go(goal, { near: radius * 0.6 + 0.8, max: 14 }), () => S.still || S.night || (air && S.air < 0));
     }
   }
   function* until(script, stop) { for (let dt = 0; ;) { const r = script.next(dt); if (r.done || stop()) return; dt = yield r.value; } }
@@ -245,7 +251,7 @@ export function createSwimmer(spec, { sound, onHearts, herd = [], home = null, p
     update, whichSide: () => side0,
   };
 
-  const shut = ((spec.slit.half * 2) / (spec.nose[0] - spec.slit.corner)) * (whale ? 0.95 : 0.7); // closes the slit of the mouth
+  const shut = !spec.slit ? 0 : ((spec.slit.half * 2) / (spec.nose[0] - spec.slit.corner)) * (whale ? 0.95 : 0.7); // closes the slit of the mouth
   let was = 0; const back = new THREE.Vector3(), probe = new THREE.Vector3();
   function update(dt, time) {
     if (!dt) return;
@@ -277,14 +283,18 @@ export function createSwimmer(spec, { sound, onHearts, herd = [], home = null, p
         want = Math.min(want, Math.max(0.22, (far * nimble) / (2 * Math.abs(Math.sin(clamp(e, -1.5, 1.5))) + 0.05))); // no circling round a near thing
       }
       if (q.pitch != null) pitch = q.pitch;
+      if (spec.stroke === 'arms' && !q.stand && !q.at) want *= jet(S.phase);
       S.yaw = damp(S.yaw, yaw, q.quick ? 7 : 3.4, dt); S.heading += S.yaw * dt;
-      S.pitch = damp(S.pitch, pitch, q.steep || q.quick || q.at ? 4.5 : 2, dt);
+      if (q.flip) S.pitch += q.flip * dt; // head over heels
+      else { S.pitch -= TAU * Math.round(S.pitch / TAU); S.pitch = damp(S.pitch, pitch, q.steep || q.quick || q.at ? 4.5 : 2, dt); }
       S.speed = damp(S.speed, want, want > S.speed ? 1.7 : 1.1, dt);
       P.addScaledVector(dir(w), S.speed * dt);
       if (q.gentle) P.y = damp(P.y, q.to.y, 0.8, dt);
+      if (q.stand && !q.at) P.y += clamp((tank.bed(P.x, P.z) + spec.stands * SIZE - P.y) * 2.6, -1.3, 1.3) * dt;
     }
     // never through the glass: nose, middle and tail
     dir(w); for (const k of [0.95, 0, -0.95]) { probe.copy(P).addScaledVector(w, radius * k); const b = tank.leaves(probe, girth * (k ? 0.75 : 1) + 0.15, S.sky || !!S.fly); if (S.fly) b.y = Math.max(0, b.y); P.addScaledVector(b, 1 - Math.exp(-7 * dt)); }
+    if (spec.wide && !S.fly) for (const s of [1, -1]) { probe.set(P.x + s * Math.sin(S.heading) * spec.wide * SIZE, P.y, P.z + s * Math.cos(S.heading) * spec.wide * SIZE); const b = tank.leaves(probe, 0.35, true); b.y = 0; P.addScaledVector(b, 1 - Math.exp(-7 * dt)); } // nor its wing tips
     // nor through each other
     if (!S.fly) for (const o of herd) if (o !== api) {
       const kin = o === parent || o.parent === api; if (o.parent && !baby && !kin) continue; if (kin && !baby) continue;
@@ -298,16 +308,17 @@ export function createSwimmer(spec, { sound, onHearts, herd = [], home = null, p
     /* how it moves */
     const pace = S.speed / spec.speed, rate = (S.pitch - before) / dt; S.run = damp(S.run, smoothstep(1.6, 2.6, pace), 3, dt);
     // a few beats, then a glide
-    const rest = S.fly ? 0.35 : pace > 1.3 || !whale ? 1 : 0.35 + 0.65 * smoothstep(-0.2, 0.35, Math.sin(time * 0.75 + spec.size)); S.glide = damp(S.glide, rest, 2, dt);
+    const rest = S.fly ? 0.35 : pace > 1.3 || !(whale || spec.stroke) ? 1 : 0.35 + 0.65 * smoothstep(-0.2, 0.35, Math.sin(time * 0.75 + spec.size)); S.glide = damp(S.glide, rest, 2, dt);
     S.phase += dt * TAU * spec.beat * (baby ? 1.45 : 1) * (0.45 + 0.55 * Math.min(2.6, pace));
     const k = clamp(0.32 + 0.6 * pace, 0.3, 1.35) * S.glide * spec.sway;
     S.curl = damp(S.curl, q.curl ?? 0, 14, dt); S.arch = damp(S.arch, q.arch ?? 0, 14, dt);
-    const AMP = [0.05, 0.11, 0.17, 0.3], n = tails.length;
+    const AMP = [0.05, 0.11, 0.17, 0.3], n = tails.length; for (const x of ['stand', 'reach', 'cover', 'wave', 'tuck', 'poke']) S[x] = damp(S[x] ?? 0, q[x] ?? 0, 4, dt);
+    { const m = q.mood ?? S.mood, u = uniforms.uMood.value; if (m) { u.x = damp(u.x, m[0], 2.5, dt); u.y = damp(u.y, m[1], 2.5, dt); u.z = damp(u.z, m[2], 2.5, dt); } u.w = damp(u.w, m ? m[3] ?? 0.9 : 0, 2.5, dt); }
     tails.forEach((t, i) => {
       const beat = Math.sin(S.phase - i * 0.8) * AMP[i] * k, b = B[t].rotation, bendY = -clamp(S.yaw, -1.6, 1.6) * 0.15 - S.curl / n, bendZ = -clamp(rate, -1.2, 1.2) * 0.1 - S.arch / n;
-      if (whale) b.set(0, bendY, beat + bendZ); else b.set(0, beat * 1.25 + bendY, bendZ);
+      if (vertical) b.set(0, bendY, beat + bendZ); else b.set(0, beat * 1.25 + bendY, bendZ);
     });
-    B.root.rotation.set(0, whale ? 0 : -Math.sin(S.phase + 0.5) * 0.035 * k, whale ? -Math.sin(S.phase + 0.7) * 0.035 * k : 0);
+    if (!spec.stroke) B.root.rotation.set(0, whale ? 0 : -Math.sin(S.phase + 0.5) * 0.035 * k, whale ? -Math.sin(S.phase + 0.7) * 0.035 * k : 0);
     mesh.position.y = whale ? Math.sin(S.phase + 2.2) * 0.008 * spec.size * k : 0;
     // head: only the white whale has a neck to turn; the others lean to look with one eye
     let look = q.look ?? 0, lean = q.roll ?? (spec.level ? 0 : -S.yaw * clamp(pace, 0.4, 1.6) * 0.42);
@@ -319,14 +330,15 @@ export function createSwimmer(spec, { sound, onHearts, herd = [], home = null, p
     S.jaw = damp(S.jaw, q.jaw ?? 0, 16, dt); B.jaw.rotation.z = shut - S.jaw; for (const m of teeth) m.visible = S.jaw > 0.04;
     S.roll = damp(S.roll, lean, q.quick ? 5 : 2.6, dt);
     const flap = Math.sin(time * 1.4) * 0.06 + (q.paddle ? Math.sin(time * 6) * 0.4 * q.paddle : 0) + smoothstep(0.35, 0.05, pace) * Math.sin(time * 1.9) * (whale ? 0.16 : 0.04), tip = clamp(rate * 0.3, -0.3, 0.3);
-    B.finR.rotation.set(flap - S.yaw * 0.16, S.run * 0.3, tip); B.finL.rotation.set(-flap - S.yaw * 0.16, -S.run * 0.3, tip);
-    root.rotation.set(S.roll + (q.spin ?? 0), S.heading, S.pitch);
+    if (spec.stroke) strokes[spec.stroke]({ B, S, spec, time, k, q, pace });
+    if (B.finR) B.finR.rotation.set(flap - S.yaw * 0.16, S.run * 0.3, tip); if (B.finL) B.finL.rotation.set(-flap - S.yaw * 0.16, -S.run * 0.3, tip);
+    root.rotation.set(S.roll + (q.spin ?? 0), S.heading, S.pitch + S.stand * 1.4);
 
     S.blink -= dt; if (S.blink < 0) S.blink = 3 + Math.random() * 4;
-    const lid = whale && S.blink < 0.14 ? 0.1 : 1;
-    eyes.forEach((e, i) => { const shut = S.mode === 'sleep' && whale && i === 0 ? 0.1 : S.mode === 'sleep' && whale ? 0.75 : lid; e.userData.y = damp(e.userData.y, shut, 24, dt); e.scale.y = e.userData.y; });
+    const lid = (air || spec.stands) && S.blink < 0.14 ? 0.1 : 1;
+    eyes.forEach((e, i) => { const shut = S.mode === 'sleep' && whale && i === 0 ? 0.1 : S.mode === 'sleep' && whale ? 0.75 : lid; e.userData.y = damp(e.userData.y, S.mode === 'sleep' && spec.tricks.sleep ? 0.12 : shut, 24, dt); e.scale.y = e.userData.y; });
     // trailing bubbles when it hurries
-    if (S.speed > spec.speed * 1.9 && !S.fly && whale && Math.random() < dt * 9) { root.localToWorld(v.set(...spec.hole, 0)); tank.bubble(v, 1, 0.03 * Math.sqrt(spec.size), 0.1); }
+    if (S.speed > spec.speed * 1.9 && !S.fly && air && Math.random() < dt * 9) { root.localToWorld(v.set(...spec.hole, 0)); tank.bubble(v, 1, 0.03 * Math.sqrt(spec.size), 0.1); }
     // the back breaking the surface makes rings
     if (S.sky && !S.fly && P.y + girth > tank.level && (was -= dt) < 0) { was = 0.7; tank.ring(P.x + Math.cos(S.heading) * radius * 0.5, P.z - Math.sin(S.heading) * radius * 0.5, 0.35); }
   }

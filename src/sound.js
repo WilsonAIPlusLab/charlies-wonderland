@@ -173,6 +173,12 @@ export const sound = {
     tone(t + 0.55, 0.4, 1200 * p, 2700 * p, 'sine', 0.35, 1900 * p); tone(t + 0.98, 0.35, 2500 * p, 1300 * p, 'sine', 0.35, 1800 * p);
     for (let i = 0; i < 8; i++) tone(t + 1.4 + i * 0.05, 0.045, 1900 * p, 1700 * p, 'square', 0.12, 2000 * p);
   },
+  // Sea lions bark, over and over
+  sealion(p = 1) {
+    if (!ctx) return;
+    const t = ctx.currentTime + 0.02;
+    for (const at of [0, 0.34, 0.68, 1.02]) { tone(t + at, 0.2, 430 * p, 300 * p, 'sawtooth', 0.6, 850 * p); tone(t + at, 0.18, 217 * p, 152 * p, 'square', 0.3, 600 * p); noise(t + at, 0.14, 1100 * p, 0.22, 1.2); }
+  },
   swish() { if (ctx) { const t = ctx.currentTime; noise(t, 0.5, 420, 0.5, 0.7); noise(t + 0.35, 0.5, 340, 0.45, 0.7); } },
   blow(big = 3) { if (ctx) { const t = ctx.currentTime, k = Math.min(1, big / 6); noise(t, 0.35 + k * 0.5, 1500 - k * 700, 0.22 + k * 0.25, 0.5); } },
   slurp() { if (ctx) { const t = ctx.currentTime; noise(t, 0.2, 900, 0.5, 2); tone(t + 0.05, 0.22, 240, 780, 'sine', 0.5, 480); } },

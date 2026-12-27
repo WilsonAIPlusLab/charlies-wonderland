@@ -23,8 +23,12 @@ const CARE = {
   dolphin: { many: 'Dolphins', food: 'fish', not: ['hay', 'watermelon', 'grass', 'carrots'], talk: 'Quick! The dolphin chases the fish, and swallows it whole.', toy: 'a beach ball', fun: 'Up it goes! The dolphin bumps the ball with its nose, and jumps out of the water!' },
   reefshark: { many: 'Reef sharks', food: 'fish', not: ['hay', 'pumpkin', 'leaves', 'berries'], talk: 'The shark swims round and round. And then, snap!', toy: 'a bubble shower', fun: 'Look! The shark swims right through the bubbles.' },
   hammerhead: { many: 'Hammerheads', food: 'crabs', not: ['hay', 'watermelon', 'carrots', 'grass'], talk: 'Look! The hammerhead sweeps its wide head over the sand. It can feel the crab hiding there!', toy: 'a cleaning station', fun: 'Look! Little yellow fish nibble the shark clean. The shark swims very slowly, so they can keep up.' },
+  turtle: { many: 'Sea turtles', food: 'seagrass', not: ['meat', 'pumpkin', 'berries', 'hay'], talk: 'Munch, munch! The sea turtle tugs the seagrass with its beak.', toy: 'a shell cleaning', fun: 'Look! The turtle stretches out its flippers and keeps very still. The little fish are cleaning its shell!' },
+  octopus: { many: 'Octopuses', food: 'crabs', not: ['hay', 'carrots', 'leaves', 'watermelon'], talk: 'Shh! The octopus creeps up. Then it drops on the crab like an umbrella!', toy: 'a bottle', fun: 'Squirt! The octopus blows the bottle away with water, and it comes back again!' },
+  manta: { many: 'Manta rays', food: 'plankton', not: ['meat', 'grass', 'pumpkin', 'berries'], talk: 'Whee! The manta ray turns head over heels, and scoops up the tiny plankton.', toy: 'a big jump', fun: 'Watch! The manta ray jumps out of the water, and lands with a big slap!' },
+  sealion: { many: 'Sea lions', food: 'fish', not: ['hay', 'watermelon', 'grass', 'leaves'], talk: 'Here comes a fish! The sea lion zooms up to catch it.', toy: 'a starfish', fun: 'Look! The sea lion throws the starfish, and chases it. What a funny game!' },
 };
-const FOODS = { squid: 'beluga', crabs: 'hammerhead', grass: 'zebra', leaves: 'giraffe', meat: 'lion', watermelon: 'elephant', pumpkin: 'hippo', hay: 'rhino', berries: 'gazelle', shrimps: 'flamingo', seeds: 'ostrich', carrots: 'warthog', beetles: 'meerkat', fish: 'crocodile' };
+const FOODS = { seagrass: 'turtle', plankton: 'manta', squid: 'beluga', crabs: 'hammerhead', grass: 'zebra', leaves: 'giraffe', meat: 'lion', watermelon: 'elephant', pumpkin: 'hippo', hay: 'rhino', berries: 'gazelle', shrimps: 'flamingo', seeds: 'ostrich', carrots: 'warthog', beetles: 'meerkat', fish: 'crocodile' };
 const SILLY = {
   boot: '<path d="M13 5h12v15c5 2 11 3 12 8v5H13z" fill="#e0463c"/><path d="M11 32h27v4H11z" fill="#7d2320"/><path d="M13 10h12" stroke="#fff" stroke-width="3"/>',
   ball: '<circle cx="20" cy="20" r="15" fill="#fff"/><path d="M20 5a15 15 0 0 1 13 8L20 20zM33 27a15 15 0 0 1-13 8V20zM7 27a15 15 0 0 1 0-14l13 7z" fill="#3f8fd0"/><circle cx="20" cy="20" r="3" fill="#e0463c"/>',
@@ -62,7 +66,7 @@ export function createKeeper({ animals, grownups, chosen, group, visit, camera, 
       const e = entry(id), badge = (on, icon) => `<i class="${on ? 'on' : ''}">${icon}</i>`;
       return `<button data-visit="${id}" class="${full(id) ? 'done' : ''}" aria-label="${animals[id].name}${full(id) ? ', gold star' : ''}">${full(id) ? STAR : ''}<span class="pic">${e.photo ? `<img alt="" src="${e.photo}">` : `<svg viewBox="0 0 48 48"><use href="#face-${id}"/></svg>`}</span><b>${animals[id].name}</b><span class="badges">${badge(e.fed, foodIcon(CARE[id].food))}${badge(e.played, TOY)}${badge(e.washed, BATH)}${badge(e.photo, CAMERA)}</span></button>`;
     };
-    $('#pages').innerHTML = [['On land', (a) => a.place !== 'water'], ['In water', (a) => a.place === 'water']].map(([title, fits]) => `<h3>${title}</h3>` + Object.keys(animals).filter((id) => fits(animals[id])).map(card).join('')).join('') + (book.everyone?.photo ? `<img class="group" alt="Everyone together" src="${book.everyone.photo}">` : '');
+    $('#pages').innerHTML = [['On land', (a) => a.lives !== 'aquarium'], ['In water', (a) => a.lives === 'aquarium']].map(([title, fits]) => `<h3>${title}</h3>` + Object.keys(animals).filter((id) => fits(animals[id])).map(card).join('')).join('') + (book.everyone?.photo ? `<img class="group" alt="Everyone together" src="${book.everyone.photo}">` : '');
     $('#album').showModal();
     say('This is your zoo book!');
   }
