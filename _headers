@@ -1,0 +1,8 @@
+/museum/voice/*
+  Cache-Control: public, max-age=2592000
+/zoo/animals/*
+  Cache-Control: public, max-age=2592000
+/*.webp
+  Cache-Control: public, max-age=2592000
+/*.woff2
+  Cache-Control: public, max-age=2592000
