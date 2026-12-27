@@ -1,6 +1,6 @@
 # Charles Wonderland
 
-A website for young children with two parts, the zoo and the science museum. `welcome/` is the front page. `npm run site` builds both parts and puts the whole website together in `site/` (`tools/site.js`): the front page, `zoo/` and `museum/`. `npm run publish` puts that on the web (`tools/publish.sh`).
+A website for young children with two parts, the zoo and the science museum. `welcome/` is the front page. `npm run site` builds both parts and puts the whole website together in `site/` (`tools/site.js`): the front page, `zoo/` and `museum/`. `npm run deploy` puts that on the web (`tools/publish.sh`).
 
 ## The zoo
 
