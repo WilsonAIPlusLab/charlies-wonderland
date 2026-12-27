@@ -64,7 +64,7 @@ export function createShadows({ sound, say, small }) {
   const grows = () => (LAMP - SCREEN) / (LAMP - toy.position.z);
 
   return {
-    root, name: 'Shadows', color: '#3b3a78', dark: true, hello: 'A flashlight and a wooden toy! Can you make the shadow big?',
+    root, name: 'Shadows', color: '#3b3a78', dark: true, hello: 'A flashlight and a wooden toy! Press Big shadow, and watch the wall!',
     ask: ['Where did the shadow come from?', 'How can you make it bigger?', 'Where does it go when the light is off?', 'Why is there a bright dot for the eye?'],
     home: 'Turn off the lights and shine a flashlight at the wall. Make animals with your hands. On a sunny day, draw around your shadow with chalk in the morning, and again at noon.',
     science: 'Light travels in straight lines, so something solid leaves a dark region behind it: a shadow. Close to a small lamp the toy blocks a wider part of the spreading beam, so its shadow is larger. The light here and the shadow on the cloth are worked out the same way. The sun is so far away that its rays are almost parallel, so outdoors the length of a shadow depends on how high the sun is: long in the morning and late afternoon, shortest around noon. Egyptian workers marked the hours with sundials more than 3,200 years ago.',

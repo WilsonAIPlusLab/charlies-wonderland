@@ -10,6 +10,7 @@
 <body>
   <canvas id="stage" role="img" aria-label="A science museum with eight rooms of things to try"></canvas>
   <h1>Science Museum</h1>
+  <p id="lead">Tap one to try it!</p>
   <button id="home" class="big" aria-label="Back to the museum hall" hidden>
     <svg viewBox="0 0 40 40"><path d="M5 20 20 6l15 14M9 17v17h22V17" stroke-width="4"/><path d="M17 34V24h6v10" stroke-width="3.500"/></svg>
   </button>
@@ -23,12 +24,12 @@
       <svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path class="waves" d="M16 9q2 3 0 6M18.500 6.500q4 5.500 0 11"/><path class="cross" d="M16.500 9.500l5 5M21.500 9.500l-5 5"/></svg>
     </button>
   </div>
-  <div id="names" aria-hidden="true"></div>
+  <div id="names"></div>
   <button id="caption" hidden><span role="status"></span><svg viewBox="0 0 24 24" aria-label="Say it again"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16 9q2 3 0 6M18.500 6.500q4 5.500 0 11"/></svg></button>
   <div id="pages" aria-hidden="true"></div>
   <div id="helpers" hidden>
-    <button id="story" data-do="story"><i><svg viewBox="0 0 40 40"><path d="M20 11C15 7 9 7 4 8v23c5-1 11-1 16 3 5-4 11-4 16-3V8c-5-1-11-1-16 3z" fill="#fff"/><path d="M20 11v23M9 15c2 0 4 0 6 1M9 21c2 0 4 0 6 1M25 16c2-1 4-1 6-1M25 22c2-1 4-1 6-1"/></svg></i>Story</button>
-    <button id="why" data-do="why"><i><svg viewBox="0 0 40 40"><path d="M20 4a11 11 0 0 1 6 20c-1 1-1 2-1 4H15c0-2 0-3-1-4A11 11 0 0 1 20 4z" fill="#ffd23f"/><path d="M16 32h8M18 36h4" stroke-width="3"/></svg></i>Why?</button>
+    <button id="story" data-do="story"><i><svg viewBox="0 0 40 40"><path d="M20 11C15 7 9 7 4 8v23c5-1 11-1 16 3 5-4 11-4 16-3V8c-5-1-11-1-16 3z" fill="#fff"/><path d="M20 11v23M9 15c2 0 4 0 6 1M9 21c2 0 4 0 6 1M25 16c2-1 4-1 6-1M25 22c2-1 4-1 6-1"/></svg></i><span>Story</span></button>
+    <button id="why" data-do="why"><i><svg viewBox="0 0 40 40"><path d="M20 4a11 11 0 0 1 6 20c-1 1-1 2-1 4H15c0-2 0-3-1-4A11 11 0 0 1 20 4z" fill="#ffd23f"/><path d="M16 32h8M18 36h4" stroke-width="3"/></svg></i><span>Why?</span></button>
   </div>
   <nav aria-label="Try it"></nav>
   <svg id="hand" viewBox="0 0 48 60" aria-hidden="true"><path d="M17 5c3.500 0 5 2.500 5 5.500V25c1-2 7-2 7.500 1 1.500-2 6.500-1.500 7 1.500 2-1.500 6.500-.5 6.500 3.500v11c0 9-6 15-15 15-8 0-11-3-15-9L4.500 35.500c-3-4.500 2.500-8.500 6-5L12 32V10.500C12 7.500 13.500 5 17 5z" fill="#fff" stroke="#1d2142" stroke-width="3" stroke-linejoin="round"/></svg>

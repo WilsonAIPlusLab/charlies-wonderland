@@ -65,7 +65,7 @@ export function createBubbles({ sound, say, spray }) {
   function reset() { free.forEach((b) => (b.m.visible = false)); wand(0); count = 0; popIn = 0; talk.reset(); }
   function swap() { wand((which + 1) % wands.length); talk.reset(); talk.speak(`A ${WANDS[which].name} wand! What shape will the bubble be?`); }
   return {
-    root, name: 'Bubbles', color: '#6a78dc', hello: 'A wand with a soapy skin! Tap Blow and make a bubble!',
+    root, name: 'Bubbles', color: '#6a78dc', hello: 'A wand with a soapy skin! Press Blow and make a bubble!',
     ask: ['What shape will the bubble be?', 'What shape did the square wand make?', 'What do you see inside the bubble?'],
     home: 'Stir two spoons of dish soap gently into a cup of water. Bend pipe cleaners into a square, a heart and a star, then blow. Wipe up slippery floors!',
     show: () => [MID],

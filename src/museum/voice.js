@@ -33,7 +33,8 @@ const muted = () => $('#mute').ariaPressed === 'true';
 export function utter(text, { rate = 0.9, pitch = 1.06, twice = false } = {}) {
   voice.next = null; voice.began = voice.clock + 0.001; voice.until = voice.clock + 0.5 + text.split(' ').length / 2.5; voice.last = text; voice.over = voice.cut = false;
   // the words are shown as well: for grown-ups, muted tablets and anyone who cannot hear
-  $('#caption span').textContent = text; $('#caption').hidden = false; clearTimeout(captionTimer); captionTimer = setTimeout(() => ($('#caption').hidden = true), 3200 + text.length * 80);
+  $('#caption span').textContent = text; $('#caption').hidden = false; $('#caption').classList.remove('old'); clearTimeout(captionTimer); // they stay, so nobody has to remember them (on a very low screen they shrink to the button that says them again)
+  captionTimer = setTimeout(() => $('#caption').classList.add('old'), 3200 + text.length * 80);
   stopTape(); voice.now = null; synth?.cancel(); if (muted()) return;
   const list = clips(text), start = voice.began; if (list) return play(list, () => { if (voice.began === start) voice.over = true; }, () => { if (voice.began === start) speak(text, rate, pitch, twice); });
   speak(text, rate, pitch, twice);

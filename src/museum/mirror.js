@@ -58,7 +58,7 @@ export function createMirror({ sound, say }) {
   const props = () => old.goal || space.goal || old.now > 0.2 || space.now > 0.2;
   const wanted = () => { const left = toys.filter((o) => !found.has(o.id)); return (left.length ? left : toys.filter((o) => o.lit < 0.5)).sort((a, b) => Math.abs(a.a - goal) - Math.abs(b.a - goal))[0]; };
   return {
-    root, name: 'Bouncing light', color: '#2c3f78', dark: true, hello: 'Shh, three toys are hiding in the dark! Turn the mirror to find them!',
+    root, name: 'Bouncing light', color: '#2c3f78', dark: true, hello: 'Shh, three toys are hiding in the dark! Press Turn left to turn the mirror!',
     ask: ['Where does the light go when it hits the mirror?', 'Can you make the light find the apple?', 'What else can light bounce off?'],
     home: 'In a dim room, shine a flashlight at a hand mirror. Tip the mirror and chase the spot of light around the walls. Never point the light at eyes, or use the sun.',
     science: 'Light travels in a straight line until it meets something. A mirror is so smooth that light leaves it at exactly the same angle at which it arrived; the beam here follows that law. Most things are rough, so they scatter light in every direction, and we see them when some of it enters our eyes. The oldest mirrors known, about 8,000 years old, are polished volcanic glass (obsidian) from what is now Turkey. Apollo 11 astronauts left a panel of corner-shaped reflectors on the Moon, and scientists still time laser light bouncing off it.',

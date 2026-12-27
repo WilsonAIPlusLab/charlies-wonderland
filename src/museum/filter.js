@@ -58,18 +58,18 @@ export function createFilter({ sound, say }) {
   /* what is in the water */
   const looks = { leaf: [leafGeo, matte('#ffffff', 0.8, 'leaf'), ['#6f9a3a', '#a8772e', '#c78a2e']], bit: [pebble(0.03, 8), matte('#ffffff', 0.9, 'stone'), ['#5a4030', '#7a6a58', '#3f3a36']], mud: [new THREE.SphereGeometry(0.0125, 6, 4), matte('#ffffff', 1), ['#7a4a24', '#8a5a30', '#6b4020']], water: [new THREE.SphereGeometry(0.019, 7, 5), new THREE.MeshStandardMaterial({ roughness: 0.15 }), ['#8fd0f0']] };
   const all = [], sets = Object.entries(KINDS).map(([kind, k]) => { const o = inst(looks[kind][0], looks[kind][1], k.n), cols = looks[kind][2], list = []; for (let i = 0; i < k.n; i++) { o.setColorAt(i, c.set(cols[i % cols.length])); const a = i * 2.399, r = (R - 0.06) * Math.sqrt((i + 0.5) / k.n), it = { kind, k, i, on: 0, x: Math.cos(a) * r, z: Math.sin(a) * r, y: 0, v: 0, wait: 0, in: null, past: 0, spin: i * 1.3, t: 0 }; list.push(it); all.push(it); } o.castShadow = kind === 'leaf' || kind === 'bit'; return { o, list, kind }; });
-  let job = null, pours = 0, ended = true, quiet = 0, got = { leaf: 0, bit: 0, mud: 0, water: 0 }, level = 0, murky = 0, used = null, slow = false, next = false, drip = 0;
+  let without = false, job = null, pours = 0, ended = true, quiet = 0, got = { leaf: 0, bit: 0, mud: 0, water: 0 }, level = 0, murky = 0, used = null, slow = false, next = false, drip = 0;
   const inTube = () => layers.filter((l) => l.slot >= 0).sort((a, b) => b.slot - a.slot); let stack = [];
   const move = (l, to) => { l.from.copy(l.g.position); l.to.copy(to); l.t = 0; };
   function wash() { all.forEach((d) => (d.on = 0)); layers.forEach((l) => { l.clog = 0; l.caught.leaf = l.caught.bit = l.caught.mud = 0; }); got.leaf = got.bit = got.mud = got.water = 0; }
   function toggle(l) {
     if (job || !ended) { talk.hurry(); talk.speak('Wait for the water to run through!'); return; }
     if (all.some((d) => d.on)) wash(); talk.reset();
-    if (l.slot >= 0) { const s = l.slot; l.slot = -1; move(l, l.home); layers.forEach((o) => { if (o.slot > s) { o.slot--; move(o, p.set(X, SLOT[o.slot], 0)); } }); sound.pop(0.8); }
+    if (l.slot >= 0) { const s = l.slot; l.slot = -1; move(l, l.home); layers.forEach((o) => { if (o.slot > s) { o.slot--; move(o, p.set(X, SLOT[o.slot], 0)); } }); sound.pop(0.8); if (l.id === 'sand' && without) { talk.hurry(); talk.speak('No more sand! Will the water still be clear? Press Pour!'); } }
     else { l.slot = layers.filter((o) => o.slot >= 0).length; move(l, p.set(X, SLOT[l.slot], 0)); sound.pop(1 + l.slot * 0.15); talk.hurry(); talk.speak({ net: 'A net with big holes. It can catch the leaves!', stones: 'Little stones! What can slip between them?', sand: 'Sand! It has tiny, tiny gaps. Will the mud fit through?' }[l.id]); }
     stack = inTube();
   }
-  function pour() { if (job || !ended) return; wash(); stack = inTube(); job = { t: 0, sent: 0 }; ended = false; quiet = 0; pours++; slow = false; talk.reset(); talk.hurry(); sound.pop(); talk.speak('Here comes the dirty river water!'); }
+  function pour() { if (job || !ended) return; if (layers[2].slot < 0) without = false; wash(); stack = inTube(); job = { t: 0, sent: 0 }; ended = false; quiet = 0; pours++; slow = false; talk.reset(); talk.hurry(); sound.pop(); talk.speak('Here comes the dirty river water!'); }
   const tag = new THREE.Vector3(), hits = [touchBox(0.85, 0.85, 0.8, REST.x, TOP + 0.35, 0.15), touchBox(1, 1.3, 0.9, X, TOP + 1.4, 0)]; root.add(...hits);
   const order = all.slice().sort((a, b) => ((a.i * 0.618 + (a.kind === 'leaf' ? 0.1 : 0.3)) % 1) - ((b.i * 0.618 + (b.kind === 'leaf' ? 0.1 : 0.3)) % 1));
   function result() {
@@ -81,7 +81,7 @@ export function createFilter({ sound, say }) {
     return sand.slot < 0 ? 'The big bits are stuck! But the water is still brown. What else can we add?' : 'Still a little brown. Try again!';
   }
   return {
-    root, name: 'Clean the water', color: '#5cc9b8', hello: 'This river water is full of mud and leaves. Put in the sand to catch the mud!',
+    root, name: 'Clean the water', color: '#5cc9b8', hello: 'This river water is full of mud and leaves. Press Sand to catch the mud!',
     science: 'This is a real way to filter water. Each layer stops whatever is bigger than its gaps: the net stops leaves, the stones stop bits of bark and gravel, and the sand holds back most of the mud. The order matters, because leaves lying on the sand clog it. A filter like this does not make water safe to drink: many germs, and anything dissolved such as salt, can still pass. Drinking water is also treated to kill germs. The ground filters rain in a similar way, but not perfectly either. James Simpson built a large sand filter for London in 1829.',
     ask: ['What did the net catch?', 'Which layer caught the mud?', 'Is it safe to drink? Why not?'],
     home: 'Poke holes in a paper cup. Add a coffee filter, sand and small stones, then pour in muddy water. Never drink it, and wash your hands.',
@@ -89,7 +89,7 @@ export function createFilter({ sound, say }) {
     view: { at: [0, 1.62, 0.05], w: 3.65, h: 2.6, pitch: 0.3 },
     facts: ['Big things get stuck first. Little things slip through until the gaps are tiny.', 'Sand has tiny, tiny gaps between its grains. Mud gets stuck there.', 'Clear water can still have germs. They are too small to see, so do not drink it!', 'Rain gets cleaner as it soaks down through sand and stones in the ground.', 'Salt melts into water and hides there. Sand cannot catch it!'],
     names: [['River water', new THREE.Vector3(REST.x, TOP, 0.62)], ['Glass jar', new THREE.Vector3(X, TOP, 0.62)], ...LAYERS.map((l, i) => [['Net', 'Stones', 'Sand'][i], i])].map(([n, at]) => [n, () => (chartNow > 0.05 ? null : typeof at !== 'number' ? at : layers[at].slot >= 0 ? tag.set(X + 0.66, SLOT[layers[at].slot] + 0.1, 0.1) : tag.copy(layers[at].home).add(p.set(0.02, 0.02, 0.33)))]),
-    next: () => (job || !ended || plan.length || layers.some((l) => l.t < 1) ? null : layers[2].slot < 0 ? 'sand' : layers[1].slot < 0 ? 'stones' : layers[0].slot < 0 ? 'net' : 'pour'),
+    next: () => (job || !ended || plan.length || layers.some((l) => l.t < 1) ? null : without ? (layers[2].slot < 0 ? 'pour' : 'sand') : layers[2].slot < 0 ? 'sand' : layers[1].slot < 0 ? 'stones' : layers[0].slot < 0 ? 'net' : 'pour'),
     story: [
       { say: 'This is the story of a little raindrop. Down it falls, onto a hill.', do() { plan.length = 0; job = null; ended = true; bucket.position.copy(REST); bucket.rotation.z = 0; murk.visible = scum.visible = true; wash(); layers.forEach((l) => { if (l.slot >= 0) { l.slot = -1; move(l, l.home); } }); stack = []; chartGoal = 1; acting = true; trip = 0; tripTo = 0.18; dirt = 0; }, hold: 1.5, see: { at: [0, 1.52, 0.7], w: 2.9, h: 1.85, pitch: 0.14 } },
       { say: 'It sinks into the brown soil, and picks up some mud.', do() { tripTo = 0.31; dirt = 1; }, hold: 1.5 },
@@ -110,7 +110,7 @@ export function createFilter({ sound, say }) {
     ],
     get state() { return { stack: stack.map((l) => l.id), ended, got: { ...got }, caught: stack.map((l) => ({ id: l.id, ...l.caught })), clog: +layers[2].clog.toFixed(2), slow }; },
     leave() { chartGoal = 0; plan.length = 0; talk.reset(); },
-    tap(ray) { const h = ray.intersectObjects([...layers.map((l) => l.hit), ...hits])[0]; if (!h) return; if (h.object === hits[0] || h.object === hits[1]) { if (h.object === hits[1] && !stack.length && !pours) { pour(); return; } pour(); } else { const l = layers.find((o) => o.hit === h.object); l.slot >= 0 && ended ? pour() : toggle(l); } },
+    tap(ray) { const h = ray.intersectObjects([...layers.map((l) => l.hit), ...hits])[0]; if (!h) return; if (h.object === hits[0] || h.object === hits[1]) { if (h.object === hits[1] && !stack.length && !pours) { pour(); return; } pour(); } else { const l = layers.find((o) => o.hit === h.object); l.slot >= 0 && ended && !(without && l.id === 'sand') ? pour() : toggle(l); } },
     update(dt, t, active) {
       talk.tick(dt); if (acting && !telling()) { acting = false; chartGoal = 0; plan.length = 0; }
       if (plan.length && (plan[0][0] -= dt) < 0) plan.shift()[1]();
@@ -140,7 +140,7 @@ export function createFilter({ sound, say }) {
         o.instanceMatrix.needsUpdate = true;
       }
       level += (got.water / KINDS.water.n - level) * (1 - Math.exp(-6 * dt)); murky += ((got.water ? got.mud / KINDS.mud.n : 0) - murky) * (1 - Math.exp(-4 * dt)); water.visible = level > 0.005; water.scale.y = Math.max(0.001, JH * 0.82 * level); waterM.color.set('#a9dcf2').lerp(c.set('#8a5f36'), S(murky, 0, 0.3)); waterM.opacity = 0.58 + 0.27 * S(murky, 0, 0.6);
-      if (!ended && !job) { if (busy > 12 && layers[2].slot >= 0 && layers[2].clog > 3) slow = true; if (busy === 0) { quiet += dt; if (quiet > 0.7) { ended = true; next = got.mud < 8; if (active) { talk.hurry(); if (next) sound.chime(); talk.speak(result()); } } } }
+      if (!ended && !job) { if (busy > 12 && layers[2].slot >= 0 && layers[2].clog > 3) slow = true; if (busy === 0) { quiet += dt; if (quiet > 0.7) { ended = true; next = got.mud < 8; without = next; if (active) { talk.hurry(); if (next) sound.chime(); talk.speak(result()); } } } }
       if (active && ended && next) { if (talk.remark('germs', 'It looks clean. But do not drink it! Tiny germs can still slip through the sand.')) next = false; }
     },
   };

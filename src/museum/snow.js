@@ -129,7 +129,7 @@ export function createSnow({ sound, say, small }) {
     actions: [
       { id: 'grow', label: 'New snowflake', icon: '<path d="M20 4v32M6 12l28 16M34 12L6 28M15 6l5 5 5-5M15 34l5-5 5 5M6 18l7-2-2-7M34 22l-7 2 2 7M34 18l-7-2 2-7M6 22l7 2-2 7" stroke="#3f8be0" stroke-width="2.800"/>', run: start },
       { id: 'cold', label: 'Change the cold', icon: '<path d="M16 23V8a4 4 0 0 1 8 0v15a8 8 0 1 1-8 0z" fill="#ffffff"/><circle cx="20" cy="29" r="4.500" fill="#e23b36" stroke="none"/><path d="M20 28V17" stroke="#e23b36" stroke-width="3.500"/><path d="M29 9h5M29 15h4M29 21h5" stroke-width="2.500"/>', run: () => colder() },
-      { id: 'damp', label: 'Damp or dry', icon: '<path d="M15 6c6 8 9 12 9 17a9 9 0 0 1-18 0c0-5 3-9 9-17z" fill="#7cc4f4"/><path d="M30 6c3 4 5 6 5 9a5 5 0 0 1-10 0c0-3 2-5 5-9z" fill="#cfeaff" stroke-width="2.500"/>', run: () => wetter() },
+      { id: 'damp', get label() { return damp ? 'Dry air' : 'Damp air'; }, icon: '<path d="M15 6c6 8 9 12 9 17a9 9 0 0 1-18 0c0-5 3-9 9-17z" fill="#7cc4f4"/><path d="M30 6c3 4 5 6 5 9a5 5 0 0 1-10 0c0-3 2-5 5-9z" fill="#cfeaff" stroke-width="2.500"/>', run: () => wetter() },
       { id: 'again', label: 'Start over', icon: '<path d="M9 13a14 14 0 1 1-3 9" stroke-width="4"/><path d="M8 4v10h10" stroke-width="4"/>', run() { reset(); sound.whoosh(0.6); } },
     ],
     get state() { return { temp, damp, growing, rad: grid.rad, len: now?.len, made, last, steps }; },

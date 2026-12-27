@@ -68,7 +68,7 @@ export function createFizz({ sound, say, spray }) {
   const add = (what) => { if (queue.length < 4) { queue.push(what); sound.pop({ soda: 0.9, vinegar: 1.2, red: 1.5 }[what]); } };
   function empty() { soda = vinegar = red = 0; queue.length = 0; foamed = 0; blobs.forEach((b) => { if (b.on) b.age = Math.max(b.age, b.life - 0.5); }); talk.reset(); }
   return {
-    root, name: 'Fizzy volcano', color: '#62bfe8', hello: 'A pretend volcano! Can you make it fizz? First, put in the baking soda!',
+    root, name: 'Fizzy volcano', color: '#62bfe8', hello: 'A pretend volcano! Can you make it fizz? First, press Baking soda!',
     ask: ['What do you think will happen when they mix?', 'What if we only use baking soda?', 'Where does the red color come from?', 'How could we make it fizz again?'],
     home: 'Stand a cup in the sink with a spoon of baking soda in it. Add a drop of food coloring, then pour in a little white vinegar. Keep vinegar away from eyes.',
     science: 'Baking soda (sodium bicarbonate) is a base and vinegar is a weak acid (acetic acid in water). Mixed, they react and make carbon dioxide gas, water and a salt called sodium acetate. The gas makes the foam. When either one is used up, the reaction stops. Food coloring only changes the color. A real volcano works differently: melted rock rises from below, and gas dissolved in it, mostly steam, swells into bubbles that push it out.',
@@ -139,8 +139,8 @@ export function createFizz({ sound, say, spray }) {
       if (!active) return;
       if (rate > 0.3) { if (talk.remark('fizz', red > 0.2 ? 'Fizz! It looks like red lava! It is bubbles full of gas.' : 'Fizz! Look at all the bubbles! They are full of gas.')) foamed = Math.max(foamed, 0.01); }
       else if (!job && !queue.length && quiet > 0.8) {
-        if (!foamed && soda > 0.3) talk.remark('dry', 'Just baking soda. Nothing happens. Now pour in the vinegar!');
-        else if (!foamed && vinegar > 0.3) talk.remark('wet', 'Just vinegar. Nothing happens. Now add baking soda!');
+        if (!foamed && soda > 0.3) talk.remark('dry', 'Just baking soda. Nothing happens. Now press Vinegar!');
+        else if (!foamed && vinegar > 0.3) talk.remark('wet', 'Just vinegar. Nothing happens. Now press Baking soda!');
         else if (!foamed && red > 0.2) talk.remark('red', 'Red drops! That is only color. What makes it fizz?');
         else if (foamed && quiet > 2) talk.remark('end' + Math.round(foamed), soda > 0.3 ? 'The fizz stopped. The vinegar is all used up!' : vinegar > 0.3 ? 'The fizz stopped. The baking soda is all used up!' : 'The fizz stopped. They are both used up! Shall we make more?');
       }

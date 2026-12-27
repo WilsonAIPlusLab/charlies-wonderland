@@ -50,10 +50,11 @@ export function createBounce({ sound, say }) {
     return { ...spec, x, body, hit, peg, mode: 'up', y: TOP + HIGH[1] + spec.half, v: 0, hits: 0, squeeze: 0, rest: 0 };
   });
   const hold = (it) => TOP + HIGH[level] + it.half, floor = (it) => TOP + it.half + soft * 0.13;
-  function drop(it) { if (it.mode === 'up') { it.mode = 'fall'; it.v = 0; it.hits = 0; it.flat = 0; it.peg.visible = false; dropped++; } else if (it.mode !== 'lift') { it.mode = 'lift'; } }
+  function drop(it) { if (it.mode === 'up') { it.mode = 'fall'; it.v = 0; it.hits = 0; it.flat = 0; it.peg.visible = false; dropped++; } else if (it.mode !== 'lift' && it.mode !== 'fall') { it.mode = 'lift'; } }
   const key = () => `${level}${all.soft ? 's' : 'h'}`;
   function fresh() { all.soft = false; all.again = false; level = 1; dropped = 0; seen = {}; lowSeen = softSeen = false; items.forEach((i) => (i.mode = 'lift')); talk.reset(); }
   function all() {
+    if (items.some((i) => i.mode === 'fall')) { items.forEach((i) => i.mode === 'up' && drop(i)); sound.pop(0.7); return; } // still bouncing: let them finish
     talk.reset(); const ready = items.every((i) => i.mode === 'up');
     if (!ready) { items.forEach((i) => (i.mode = 'lift')); all.again = true; sound.pop(); return; }
     items.forEach(drop); sound.pop(0.7);
@@ -81,7 +82,7 @@ export function createBounce({ sound, say }) {
     facts: ['The rubber ball gets squeezed when it lands. Then it springs back, and that pushes it up!', 'Clay gets squeezed too, but it stays flat. No spring, no bounce!', 'Each bounce is a little lower. The boing sound takes some of the bounce away!'],
     actions: [
       { id: 'drop', label: 'Drop', icon: '<path d="M8 5v15M20 5v15M32 5v15" stroke-width="3"/><circle cx="8" cy="28" r="6" fill="#ff5a5f"/><circle cx="20" cy="28" r="6" fill="#ffc91f"/><circle cx="32" cy="28" r="6" fill="#2f8fe0"/>', run: all },
-      { id: 'high', label: 'High or low', icon: '<path d="M20 4v32M12 12l8-8 8 8M12 28l8 8 8-8" stroke-width="4"/>', run() { level = 1 - level; lowSeen = true; items.forEach((i) => (i.mode = 'lift')); talk.reset(); sound.pop(level ? 1.3 : 0.8); talk.speak(level ? 'Up high! Will they bounce more?' : 'Down low. Will they bounce less?'); } },
+      { id: 'high', get label() { return level ? 'Go low' : 'Go high'; }, icon: '<path d="M20 4v32M12 12l8-8 8 8M12 28l8 8 8-8" stroke-width="4"/>', run() { level = 1 - level; lowSeen = true; items.forEach((i) => (i.mode = 'lift')); talk.reset(); sound.pop(level ? 1.3 : 0.8); talk.speak(level ? 'Up high! Will they bounce more?' : 'Down low. Will they bounce less?'); } },
       { id: 'pillow', label: 'Pillow', icon: '<path d="M6 12c9 3 19 3 28 0-3 6-3 12 0 18-9-3-19-3-28 0 3-6 3-12 0-18z" fill="#7f9cf0"/>', run() { softSeen = true; const on = !(soft > 0.5 || all.soft); all.soft = on; items.forEach((i) => (i.mode = 'lift')); talk.reset(); sound.pop(0.7); talk.speak(on ? 'A soft pillow! Will they still bounce?' : 'No more pillow. A hard wooden table!'); } },
       { id: 'again', label: 'Start over', icon: '<path d="M9 13a14 14 0 1 1-3 9" stroke-width="4"/><path d="M8 4v10h10" stroke-width="4"/>', run() { fresh(); sound.pop(0.8); talk.speak('Everything is back up. Which one will bounce the highest?'); } },
     ],

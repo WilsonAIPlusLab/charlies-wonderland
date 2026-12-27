@@ -68,7 +68,7 @@ export function createLamp({ sound, say, setActions }) {
   }
   function flip() { power = !power; told = true; sound.click(); if (!asked) say(power ? 'The battery is back in.' : 'The battery is out. What happens to the light?'); }
   return {
-    root, name: 'Light the bulb', color: '#5a5fa8', hello: 'The loop has a gap, so the bulb is off. Try something in the gap!',
+    root, name: 'Light the bulb', color: '#5a5fa8', hello: 'The loop has a gap, so the bulb is off. Press Try one to fill the gap!',
     ask: ['Will this one turn on the light?', 'What is the same about the things that work?', 'What happens without the battery?'],
     home: 'Open a flashlight together. Take out the batteries, then turn one around. What happens? Only ever use small batteries, never a wall outlet.',
     science: 'Electric current flows only around a complete loop, called a circuit. Metals such as brass, steel and aluminum are good conductors because some of their electrons are free to move; wax, dry wood and rubber are insulators. Chemicals inside the battery push the electrons out of its minus end and back to its plus end. The bulb’s thread is tungsten wire, so thin that the current heats it to well over 2,000 °C, and it glows. The gold sparks are electrons, drawn far too big, far too few and much too fast: in a real wire they drift slower than a snail, but they all start together, so the light comes on at once.',

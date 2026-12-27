@@ -144,7 +144,7 @@ export function createSeed({ sound, say, spray }) {
   }
 
   return {
-    root, name: 'Grow a seed', rugColor: '#a8d96c', hello: 'Two sunflower seeds in the soil! Tap Water to wake them up.',
+    root, name: 'Grow a seed', rugColor: '#a8d96c', hello: 'Two sunflower seeds in the soil! Press Water to wake them up.',
     get color() { return sunny ? '#9adcf7' : '#a9b3cf'; },
     ask: ['What do you think a seed needs to wake up?', 'What is different about the two plants?', 'Why do you think this one is yellow?'],
     home: 'Put a bean in a wet paper towel in a clear bag. Try one by the window and one in a cupboard. Look every day: a real bean takes about a week.',

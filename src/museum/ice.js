@@ -94,7 +94,7 @@ export function createIce({ sound, say, spray }) {
   shapeAll(1, 0);
 
   return {
-    root, name: 'Ice and water', rugColor: '#8fdcf2', hello: 'Oh no, a toy duck is stuck in the ice! Turn on the heat lamp!',
+    root, name: 'Ice and water', rugColor: '#8fdcf2', hello: 'Oh no, a toy duck is stuck in the ice! Press Heat lamp!',
     get color() { return mode === 1 ? '#ffb066' : mode === 2 ? '#7da6ee' : '#7fc9e2'; },
     ask: ['How could we get the duck out?', 'Where did the ice go?', 'How could we turn the water back into ice?'],
     home: 'Freeze a small toy in a tub of water overnight. Let your child find ways to free it: warm hands, warm water, a sunny spot. Keep small ice cubes away from little mouths.',

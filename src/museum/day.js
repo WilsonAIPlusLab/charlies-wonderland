@@ -83,7 +83,7 @@ export function createDay({ sound, say }) {
   const to = (a) => { left = (((a - turn) % TAU) + TAU) % TAU; if (left < 0.25) left += TAU; talk.reset(); sound.pop(0.8); };
   const inFront = (ray) => { q.copy(ray.ray.direction); p.copy(GLOBE).add(root.position); const c = p.sub(ray.ray.origin).dot(q); p.copy(ray.ray.origin).addScaledVector(q, c); return p.x - root.position.x - GLOBE.x; };
   return {
-    root, name: 'Day and night', color: '#2a2f66', dark: true, hello: 'Find the little house on the Earth. Is it day or night there?',
+    root, name: 'Day and night', color: '#2a2f66', dark: true, hello: 'Find the little house on the Earth. It is night there! Press Make it day!',
     ask: ['Is it day or night at the little house?', 'Where does the sun go at night?', 'Who has day when we have night?'],
     home: 'Put a sticker on a ball. In a dim room, shine a flashlight at it and slowly turn the ball. When is it day for the sticker?',
     science: 'The Earth turns once every 24 hours, from west to east, so the sun seems to rise in the east and set in the west. Its axis leans by 23.4 degrees, as it does here; the model shows a day in March or September, when day and night are about equally long everywhere. Sizes and distances are not to scale: the real sun is about 109 times as wide as the Earth and about 93 million miles away, and the house would be far too small to see. A full moon is shown because it rises at about sunset; on many days the moon can be seen in daylight too. Astronauts on the International Space Station go around the Earth about every 90 minutes and see about 16 sunrises a day.',

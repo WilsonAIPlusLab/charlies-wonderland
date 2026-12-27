@@ -144,7 +144,7 @@ const $ = (s) => document.querySelector(s);
 
 $('#mute').onclick = () => {
   const m = $('#mute').ariaPressed !== 'true';
-  $('#mute').ariaPressed = m; $('#mute').ariaLabel = m ? 'Turn sounds on' : 'Mute sounds'; setMuted(m);
+  $('#mute').ariaPressed = m; setMuted(m);
   if (m) hush();
 };
 $('#caption').onclick = () => { unlock(); again(); };
@@ -212,17 +212,22 @@ function start() {
 
   /* buttons */
   const nav = $('nav'), order = Object.keys(SPOTS);
+  let lastTap = -9; const twice = () => { const again = time - lastTap < 0.4; if (!again) lastTap = time; return again; }; // small hands often tap twice: the second tap is not a new wish
   function showActions(list) {
     const asking = !!list && !tale, all = tale ? [{ ...MINE, run: () => endStory() }] : list ?? now.actions; glowing = null;
+    const had = nav.contains(document.activeElement) && document.activeElement.matches(':focus-visible') && document.activeElement.dataset.do;
     nav.replaceChildren(...all.map((a) => {
       const b = document.createElement('button'); b.dataset.do = a.id; b.className = asking || (now === HALL && a.id === ROOMS[room].id) ? 'pick' : '';
-      b.innerHTML = `<i><svg viewBox="0 0 40 40" aria-hidden="true">${a.icon}</svg></i>${a.label}`;
-      b.onclick = () => { unlock(); busy(); a.run(); }; return b;
+      b.innerHTML = `<i><svg viewBox="0 0 40 40" aria-hidden="true">${a.icon}</svg></i><span>${a.label}</span>`; b.act = a;
+      if (now === HALL && !tale) b.ariaPressed = a.id === ROOMS[room].id;
+      b.onclick = () => { if (twice()) return; unlock(); busy(); a.run(); }; return b;
     }));
+    if (had) (nav.querySelector(`[data-do="${had}"]`) ?? nav.firstChild)?.focus(); // someone using the keyboard keeps their place
   }
   let glowing = null, tried = false, look4 = 0;
   function glow(dt) { // the button worth pressing next
     if ((look4 -= dt) > 0) return; look4 = 0.25;
+    for (const b of nav.children) { const t = b.lastChild; if (b.act && t.textContent !== b.act.label) t.textContent = b.act.label; } // some buttons say what they will do next
     const id = now === HALL || tale ? null : now.next ? now.next() : tried ? null : now.actions[0]?.id;
     if (id !== glowing) { glowing = id; nav.querySelectorAll('button').forEach((b) => b.classList.toggle('glow', b.dataset.do === id)); }
   }
@@ -251,7 +256,8 @@ function start() {
   const tags = $('#names'), pin = new THREE.Vector3(); let pinned = [];
   function hangTags() {
     pinned = now === HALL ? here().map((e) => [e.name, [e.view.at[0], 0.2, 1.35], e.root]) : (now.names ?? []).map(([t, at]) => [t, at, now.root]);
-    tags.replaceChildren(...pinned.map(([t]) => Object.assign(document.createElement('b'), { textContent: t })));
+    // in the hall every name is also a button, for keyboards, switches and screen readers
+    tags.ariaHidden = now !== HALL; tags.replaceChildren(...pinned.map(([t], i) => { const el = Object.assign(document.createElement(now === HALL ? 'button' : 'b'), { textContent: t }); if (now === HALL) { const { id } = here()[i]; el.dataset.game = id; el.onclick = () => { unlock(); sound.pop(); visit(id); }; } return el; }));
   }
   let solid = [], beat = 0; // where the caption and the buttons are, measured now and then: a tag never lies under them or runs off the screen
   function moveTags() {
@@ -266,16 +272,19 @@ function start() {
   function visit(id, speak = true) {
     build(SPOTS[id]?.[1] ?? room);
     const e = exhibits.find((o) => o.id === id) ?? HALL, hall = e === HALL;
+    const eyes = document.activeElement, keys = eyes !== canvas && eyes !== document.body && eyes.matches(':focus-visible') && !nav.contains(eyes) && eyes.id !== 'next', from = now.id;
     if (tale) endStory(); if (now !== e) now.leave?.();
     now = e; held = false; if (!hall) { room = e.room; HALL.hello = ROOMS[room].hello; } showActions(null);
     const c = tint.set(e.color); document.body.classList.toggle('dark', !!e.dark || 0.21 * c.r + 0.72 * c.g + 0.07 * c.b < 0.17); document.body.classList.toggle('hall', hall);
     $('h1').hidden = !hall; for (const s of ['#home', '#next', '#adults', '#helpers']) $(s).hidden = hall; $('#story').hidden = !e.story; tried = false; hangTags();
     history.replaceState(null, '', hall ? location.pathname : '#' + id);
     touched(); if (speak) { interrupt(); say(e.hello); }
-    idle = 0; patience = 3.5; resize();
+    idle = 0; patience = 3.5; shown = 0; came = time; resize(); $('#lead').hidden = !hall; keyHand = null;
+    canvas.tabIndex = hall ? -1 : 0; canvas.setAttribute('role', hall ? 'img' : 'application'); canvas.ariaLabel = hall ? 'A science museum with eight rooms of things to try' : `${e.name}. Arrow keys move the hand. Space taps. Hold Space and use the arrows to drag.`;
+    if (keys) (hall ? tags.querySelector(`[data-game="${from}"]`) : nav.firstChild)?.focus();
   }
-  $('#home').onclick = () => { unlock(); sound.pop(0.8); visit(); };
-  $('#next').onclick = () => { unlock(); sound.pop(); visit(order[(order.indexOf(now.id) + 1) % order.length]); };
+  $('#home').onclick = () => { if (twice()) return; unlock(); sound.pop(0.8); visit(); };
+  $('#next').onclick = () => { if (twice()) return; unlock(); sound.pop(); visit(order[(order.indexOf(now.id) + 1) % order.length]); };
   $('#adults').onclick = () => {
     const c = $('#card'); $('#card-title').textContent = now.name; $('#card-home').textContent = now.home; $('#card-science').textContent = now.science ?? now.facts.join(' ');
     c.querySelector('ul').replaceChildren(...now.ask.map((q) => Object.assign(document.createElement('li'), { textContent: q })));
@@ -285,7 +294,8 @@ function start() {
 
   /* a hand that shows what to do when nobody has done anything for a while */
   const hand = $('#hand'), spot = new THREE.Vector3(), spot2 = new THREE.Vector3();
-  let idle = 0, patience = 3.5, lesson = null;
+  let idle = 0, patience = 3.5, lesson = null, shown = 0, came = 0, keyHand = null;
+  const quiet = () => document.hidden || now === HALL;
   const busy = () => { touched(); tried = true; idle = 0; patience = 9; lesson = null; hand.style.opacity = 0; };
   function teach(dt) {
     if (held || tale || $('#card').open) return;
@@ -293,7 +303,8 @@ function start() {
       if ((idle += dt) < patience) return;
       const e = now === HALL ? here()[Math.floor(Math.random() * 6)] : now;
       const path = now === HALL ? [new THREE.Vector3(...e.view.at)] : e.show();
-      lesson = { t: 0, path: path.map((v) => v.clone().add(e.root.position)) };
+      if (++shown === 2 && !tried && !quiet()) again(); // still nothing: say what to do once more
+      keyHand = null; lesson = { t: 0, path: path.map((v) => v.clone().add(e.root.position)) };
     }
     lesson.t += dt;
     const { t, path: [a, b] } = lesson, long = b ? 2.8 : 2.2, S = THREE.MathUtils.smoothstep;
@@ -309,7 +320,7 @@ function start() {
   const look = new THREE.Vector3(), eye = new THREE.Vector3(), lookNow = new THREE.Vector3(), eyeNow = new THREE.Vector3();
   const shift = new THREE.Vector2(), shiftNow = new THREE.Vector2();
   function resize() { sharpness();
-    const w = innerWidth, h = innerHeight, hall = now === HALL, narrow = w <= 700;
+    const w = innerWidth, h = innerHeight, hall = now === HALL, narrow = w <= 700 && h > 520;
     const tall = w / h < 0.8; HALL.view = tall ? TALL_VIEW : WIDE_VIEW;
     exhibits.forEach((e) => { const [x, z] = SPOTS[e.id].slice(tall ? 4 : 2); e.root.position.set(x, 0, z); e.rug.position.set(x, 0.004 + e.nth * 0.003, z + 0.3); });
     renderer.setSize(w, h, false); picture.size(); sun.shadow.needsUpdate = true;
@@ -334,6 +345,7 @@ function start() {
   canvas.addEventListener('pointerdown', (e) => {
     unlock(); busy();
     if (tale) { nav.firstChild.classList.remove('nudge'); void nav.offsetWidth; nav.firstChild.classList.add('nudge'); return; } // a story is on: show how to stop it
+    if (time - came < 0.35) return; // the second half of a double tap that opened this
     if (finger !== null) return; // one finger plays; a resting palm is ignored
     finger = e.pointerId; canvas.setPointerCapture(finger); down = [e.clientX, e.clientY]; held = true; now.down?.(aim(...down));
   });
@@ -354,6 +366,19 @@ function start() {
     if (now === HALL) { const e = pointedAt(); if (e) { sound.pop(); visit(e.id); } }
     else now.tap?.(ray);
   };
+  // the keyboard has a hand too: arrows move it, Space or Enter taps, and Space held down while moving drags
+  const showHand = (press) => { hand.style.opacity = 1; hand.style.transform = `translate(${keyHand[0]}px, ${keyHand[1]}px) scale(${press ? 0.9 : 1.15})`; };
+  canvas.addEventListener('keydown', (e) => {
+    const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key], press = e.key === ' ' || e.key === 'Enter'; if (now === HALL || !(step || press)) return;
+    e.preventDefault(); if (tale || (press && e.repeat)) return; const wasHeld = held; busy();
+    if (!keyHand) { spot2.copy(now.show()[0]).add(now.root.position).project(camera); keyHand = [((spot2.x + 1) / 2) * innerWidth, ((1 - spot2.y) / 2) * innerHeight]; }
+    else if (step) { const far = e.shiftKey ? 6 : 22; keyHand = [Math.max(4, Math.min(innerWidth - 4, keyHand[0] + step[0] * far)), Math.max(4, Math.min(innerHeight - 4, keyHand[1] + step[1] * far))]; }
+    if (press) { unlock(); finger = 'keys'; down = [...keyHand]; held = true; now.down?.(aim(...down)); } else if (wasHeld) now.move?.(aim(...keyHand));
+    showHand(held);
+  });
+  const letGo = (e) => { if (finger !== 'keys' || (e.key && e.key !== ' ' && e.key !== 'Enter')) return; release({ type: e.key ? 'pointerup' : 'pointercancel', pointerId: 'keys', clientX: keyHand?.[0] ?? 0, clientY: keyHand?.[1] ?? 0 }); if (keyHand) showHand(false); };
+  canvas.addEventListener('keyup', letGo); canvas.addEventListener('blur', letGo);
+  addEventListener('keydown', (e) => { if (e.key !== 'Escape' || $('#card').open) return; if (tale) endStory(); else if (now !== HALL) { sound.pop(0.8); const back = now.id; visit(); tags.querySelector(`[data-game="${back}"]`)?.focus(); } });
   canvas.addEventListener('pointerup', release); canvas.addEventListener('pointercancel', release);
 
   /* loop */

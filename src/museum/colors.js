@@ -99,7 +99,7 @@ export function createColors({ sound, say }) {
   function pour(i) {
     const c = pots[i];
     if (c.t >= 0 || draining) return;
-    if (coming >= FULL) { say('The jar is full! Tap Start over.'); sound.thud(); return; }
+    if (coming >= FULL) { say('The jar is full! Press Start over.'); sound.thud(); return; }
     coming++; c.t = 0; sound.pop();
   }
   function empty(now) { if (now === true) { parts.fill(0); level = shown = coming = 0; draining = false; pots.forEach((c) => { c.t = -1; c.body.position.copy(c.home); c.body.quaternion.identity(); }); return; } if (coming && pots.every((c) => c.t < 0)) { draining = true; level = 0; sound.drain(); } }
@@ -114,7 +114,7 @@ export function createColors({ sound, say }) {
   }
 
   return {
-    root, name: 'Mixing colors', color: '#d9dbe8', hello: 'Three cans of paint! Tap the red one. Then add another color!',
+    root, name: 'Mixing colors', color: '#d9dbe8', hello: 'Three cans of paint! Press Red paint. Then add another color!',
     ask: ['What color do you think it will be?', 'What will one more pour do?', 'Can you make the color of a leaf?'],
     home: 'Put a blob of red and a blob of yellow washable paint in a zip bag. Close it tight, and squish.',
     science: 'Paint gets its color from pigment: tiny colored grains mixed into water, oil or glue. Each pigment soaks up some of the colors in white light and sends back the rest, so every paint you add takes more light away, and the mix gets darker. That is why all three together look brown, while mixing colored light on a screen does the opposite and gets brighter. Red, yellow and blue are good starting paints, but they cannot make every color; printers use cyan, magenta, yellow and black. Cave painters used ochre (clay and rock colored by iron), charcoal and a black mineral called manganese oxide. Ultramarine, the best blue, was ground from lapis lazuli, mostly from Afghanistan, until a factory-made version appeared in the 1820s.',

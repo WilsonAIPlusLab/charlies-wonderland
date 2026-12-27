@@ -138,7 +138,7 @@ export function createTracks({ sound, say }) {
     view: { at: [0, 1.0, 0.1], w: 3.7, h: 2.0, pitch: 0.62 },
     science: 'Each print is pressed where and when a foot of that kind really lands. A duck\'s three front toes are joined by webs. A rabbit\'s front feet land first and its long back feet swing past them, so the big prints are in front. A deer walks on two toes tipped with hooves and often sets its back foot in the front print. Dogs show four toes and usually claws. Bears have five toes, and a walking bear\'s back foot often lands ahead of the front print. Heavier animals press deeper in the same sand. The animals are not to scale.',
     names: herd.map((a, i) => [a.name, () => (a.mode === 'home' && (innerWidth >= 600 || a === (someone() ?? null)) ? tagAt.set(a.x, i % 2 ? TOP + 0.05 : SHELF - 0.02, BACK + 0.33) : null)]),
-    next: () => (wipe || guess || herd.some((a) => a.mode !== 'home') ? null : asked || herd.some((a) => !a.seen) ? 'walk' : 'guess'),
+    next: () => (wipe || guess || herd.some((a) => a.mode !== 'home') ? null : asked ? null : herd.some((a) => !a.seen) ? 'walk' : 'guess'),
     story: [
       { say: 'Early in the morning, the sand by the pond is smooth and wet.', do: reset, hold: 1.5, see: { at: [0, 0.75, 0.4], w: 3.2, h: 1.5, pitch: 0.7 } },
       { say: 'A mallard duck waddles by. Each wide foot has skin between the toes, for paddling.', do: () => go(herd[0]), hold: 6 },

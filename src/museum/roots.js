@@ -64,7 +64,8 @@ export function createRoots({ sound, say, spray }) {
   const tag = new THREE.Vector3(), puff = new THREE.Vector3(); let dry = false, dust = 0, acting = false, fresh = false, left = 0, hard = true, lastHard = true, rains = 0, patter = 0, wait = 0, told = true;
   const [L, R] = sides;
   function empty() { for (const o of sides) { o.vol = o.soil = 0; } }
-  function pour(strong) { if (!left && L.vol > FULL * 0.72) { empty(); sound.drain(); } fresh = false; hard = lastHard = strong; left = 6; wait = 0; told = false; rains++; talk.reset(); talk.hurry(); sound.whoosh(strong ? 1 : 0.4); talk.speak(strong ? 'Big rain! Which hill will wash away?' : 'A little rain. Watch the water run down!'); }
+  function pour(strong) { if (!told && rains && strong === hard) { sound.pop(0.8); return; } // it is raining already: first see what this rain does
+    if (!left && L.vol > FULL * 0.72) { empty(); sound.drain(); } fresh = false; hard = lastHard = strong; left = 6; wait = 0; told = false; rains++; talk.reset(); talk.hurry(); sound.whoosh(strong ? 1 : 0.4); talk.speak(strong ? 'Big rain! Which hill will wash away?' : 'A little rain. Watch the water run down!'); }
   function plant() { if (R.planted) { talk.hurry(); talk.speak('Both hills have plants now. Press Big rain!'); sound.pop(0.8); return; } R.planted = true; fresh = true; left = 0; told = true; empty(); R.drops.forEach((d) => (d.on = 0)); sound.pop(1.2); talk.reset(); talk.hurry(); talk.speak('Grow, little plants! Look, the roots go down. Now what will rain do?'); }
   function reset() { left = 0; dry = false; empty(); L.planted = true; L.grown = 1; R.planted = false; R.grown = 0; rains = 0; told = true; fresh = false; sides.forEach((o) => { o.h.set(o.h0); o.lost = 0; o.dirty = true; o.drops.forEach((d) => (d.on = 0)); }); talk.reset(); sound.drain(); talk.hurry(); talk.speak('Two new hills! One has plants. One is bare. Press Big rain!'); }
   const hits = sides.map((o) => { const h = touchBox(1.45, 1.95, 1.1, o.wx(0.5), TOP + 1.0, Z0); root.add(h); return h; });
@@ -96,7 +97,7 @@ export function createRoots({ sound, say, spray }) {
       { id: 'again', label: 'Start over', icon: '<path d="M9 13a14 14 0 1 1-3 11" stroke-width="4"/><path d="M8 4v10h10" stroke-width="4"/>', run: reset },
     ],
     get state() { return { left: +left.toFixed(1), jars: sides.map((o) => ({ vol: o.vol, mud: +(o.soil / Math.max(1, o.vol)).toFixed(4), lost: +o.lost.toFixed(2), grown: +o.grown.toFixed(2), deepest: +Math.max(...o.h.map((y, i) => o.h0[i] - y)).toFixed(3) })) }; },
-    leave() { left = 0; dust = 0; talk.reset(); },
+    leave() { told = true; left = 0; dust = 0; talk.reset(); },
     tap(ray) { if (ray.intersectObjects(hits)[0]) pour(lastHard); },
     update(dt, t, active) {
       talk.tick(dt); if (acting && !telling()) { acting = false; dry = false; dust = 0; if (L.grown < 1) reset(); }

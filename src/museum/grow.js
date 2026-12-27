@@ -123,7 +123,7 @@ export function createGrow({ sound, say }) {
   }
   function time() { if (meal || wait) return; if (needsFood()) { sound.click(); return talk.speak(life().hungry); } if (stage === last()) return talk.speak('All grown up! One day there may be new eggs. Then it all starts again!'); wait = { t: 0 }; sound.chime(); }
   return {
-    root, name: 'Growing up', color: '#f7a9c4', hello: 'A tiny egg on a leaf! Give it some time. What will come out?',
+    root, name: 'Growing up', color: '#f7a9c4', hello: 'A tiny egg on a leaf! What will come out? Press Wait a while!',
     ask: ['What do you think will come out?', 'What did the butterfly look like before?', 'What did you look like when you were a baby?'],
     home: 'Look for eggs and caterpillars under leaves in spring, and look without touching. Then look at your child’s baby pictures together. What changed? What stayed the same?',
     science: 'Changing body shape while growing up is called metamorphosis. This is a monarch: its caterpillars eat only milkweed, for about two weeks, and then hang upside down and shed their skin to become a chrysalis, which opens after about 8 to 14 days. The butterfly comes out with small, crumpled wings and pumps fluid into them until they are flat and dry. Tadpoles breathe with gills and mostly eat algae; back legs show first, then front legs, and the tail is taken back into the body as food for the last changes. In real life each step takes days or weeks, and the figures here are much bigger than life: a monarch egg is about as big as the head of a pin.',

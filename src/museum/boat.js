@@ -46,7 +46,7 @@ export function createBoat({ sound, say, spray }) {
   // how much water the shape pushes away when its bottom is d below the surface
   const pushed = (d) => { if (d <= 0) return 0; if (now === 2 && !full) return d >= H ? CLAY : (Math.PI / 2) * ((R * R) / H) * d * d; return CLAY * S(d, 0, SHAPES[now].tall); };
   return {
-    root, name: 'Clay boat', color: '#7ab8f5', rugColor: '#ff9f7a', hello: 'Here is a ball of clay and a tank of water. Will it float? Press In or out!',
+    root, name: 'Clay boat', color: '#7ab8f5', rugColor: '#ff9f7a', hello: 'Here is a ball of clay and a tank of water. Will it float? Press Put it in!',
     ask: ['Why did the ball sink?', 'What is different about the boat?', 'How many marbles can it carry?'],
     home: 'Drop a ball of modeling clay in a bowl of water. Then press the same clay into a boat and load it with coins. Stay close: water and small things need a grown-up.',
     science: 'Water pushes up on anything in it, with a force equal to the weight of the water that is pushed aside (Archimedes worked this out about 2,250 years ago). Modeling clay is heavier than the same volume of water, so a solid ball or pancake sinks. Shaped as a boat, the same clay encloses air and pushes aside much more water, so it floats once that water weighs as much as the boat and its load. Every marble makes it settle lower; when water comes over the side, it sinks. Steel ships float for the same reason.',
@@ -68,7 +68,7 @@ export function createBoat({ sound, say, spray }) {
     ],
     actions: [
       { id: 'shape', label: 'New shape', icon: '<circle cx="11" cy="12" r="7" fill="#ff8a5c"/><path d="M8 25h28c-2 9-8 11-14 11S10 34 8 25z" fill="#ff8a5c"/><path d="M23 8c6-1 9 2 9 9M28 13l4 5 5-4" stroke-width="3"/>', run: shape },
-      { id: 'water', label: 'In or out', icon: '<path d="M13 19V4M8 9l5-5 5 5M27 4v15M22 14l5 5 5-5" stroke-width="3.500"/><path d="M4 27q4-4 8 0t8 0 8 0 8 0v9H4z" fill="#49b4ee"/>', run: () => go(where === 'out' ? 'in' : 'out') },
+      { id: 'water', get label() { return where === 'out' || where === 'toOut' ? 'Put it in' : 'Take it out'; }, icon: '<path d="M13 19V4M8 9l5-5 5 5M27 4v15M22 14l5 5 5-5" stroke-width="3.500"/><path d="M4 27q4-4 8 0t8 0 8 0 8 0v9H4z" fill="#49b4ee"/>', run: () => go(where === 'out' ? 'in' : 'out') },
       { id: 'marble', label: 'Add a marble', icon: '<circle cx="20" cy="20" r="13" fill="#2f8fe0"/><path d="M13 17c2-4 5-5 8-5" stroke="#fff" stroke-width="3.500"/>', run: marble },
       { id: 'again', label: 'Start over', icon: '<path d="M9 13a14 14 0 1 1-3 9" stroke-width="4"/><path d="M8 4v10h10" stroke-width="4"/>', run() { reset(); sound.pop(0.8); talk.speak('A ball of clay again. Will it float?'); } },
     ],

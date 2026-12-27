@@ -28,23 +28,24 @@ export function createChimes({ sound, say, setActions }) {
   const chimesOf = [0.42, 0.33, 0.26, 0.2].map((r, i) => { const b = new THREE.Group(), h = r * 1.55, geo = new THREE.LatheGeometry([[0.001, 0], [r * 0.62, 0], [r * 0.68, -0.03], [r * 0.74, -h * 0.35], [r * 0.86, -h * 0.8], [r * 0.9, -h], [r * 0.82, -h], [r * 0.7, -h * 0.6], [r * 0.6, -0.06]].reverse().map(([a, c]) => new THREE.Vector2(a, c)), 56).scale(0.62, 1, 0.45); b.add(mesh(geo, bronze, 0, -0.1, 0), mesh(new THREE.CylinderGeometry(0.02, 0.028, 0.14, 16), bronze, 0, -0.04, 0)); for (const s of [-1, 1]) for (let k = 0; k < 3; k++) for (let j = 0; j < 2; j++) b.add(mesh(new THREE.SphereGeometry(r * 0.05, 14, 10), bronze, s * r * (0.14 + k * 0.11), -0.1 - h * (0.17 + j * 0.16), r * (0.325 - k * 0.055))); b.position.set([-0.74, -0.16, 0.34, 0.76][i], 0.38, 0); bells.add(b); return b; });
   bells.position.set(0, TOP + 1.15, 0.62); bells.visible = false; root.add(bells); let bellGoal = 0, bellNow = 0, bellAt = 9;
 
-  let tune = null, asked = null, wait = 0, struck = [], heard = false, stopped = false; const p = new THREE.Vector3(), loud = () => bars.some((b) => b.amp > 0.05);
+  let misses = 0, tune = null, asked = null, wait = 0, struck = [], heard = false, stopped = false; const p = new THREE.Vector3(), loud = () => bars.some((b) => b.amp > 0.05);
   function hit(b, quiet) { sound.ring(b.f); b.amp = 1; b.sv += 0.55; target = b; knock = 0; if (!quiet) { struck.push(b.i); if (struck.length > 6) struck.shift(); wait = 0; } }
   const quiet = () => { sound.hush(); bars.forEach((b) => (b.amp = 0)); };
   function answer(b) {
     const want = asked === 'low' ? 0 : 4, right = b.i === want; talk.hurry();
     if (right) { asked = null; say(want ? 'Yes! The shortest one sings the highest!' : 'Yes! The longest one sings the lowest!'); }
+    else if (++misses > 1) say(want ? 'Here is a clue. Look for the shortest bar!' : 'Here is a clue. Look for the longest bar!');
     else say(want ? 'Good listening! Can you find one that sings even higher?' : 'Good listening! Can you find one that sings even lower?');
   }
   const mixUp = () => { const o = [0, 1, 2, 3, 4]; do o.sort(() => Math.random() - 0.5); while (o.every((v, i) => v === i)); bars.forEach((b, i) => (b.spot = o[i])); sound.pop(); };
   const all = () => { asked = null; tune = { t: 0, n: 0, list: [...bars].sort((a, b) => a.spot - b.spot) }; };
   const empty = () => { asked = tune = null; heard = stopped = false; struck = []; quiet(); bars.forEach((b, i) => (b.spot = i)); talk.reset(); bellGoal = 0; };
   return {
-    root, name: 'Singing bars', color: '#bba6f5', hello: 'Five metal bars, long and short. Tap one and listen. Ding!',
+    root, name: 'Singing bars', color: '#bba6f5', hello: 'Five metal bars, long and short. Press Play all, or tap one!',
     ask: ['Which one sings the lowest?', 'What do you see when it sings?', 'What happens to the sound when we stop it?'],
     home: 'Hold a ruler so half of it sticks out over a table edge, and flick it. Make the loose part longer, then shorter. How does the sound change?',
     science: 'Sound begins with something shaking. The longest bar here shakes about 262 times each second and the shortest about 1,047 times; the picture is slowed down so that you can see it. For bars of the same metal and thickness, one that is half as long shakes four times as fast, and these lengths follow that rule. The ends and the middle swing opposite ways, so each bar hangs from a spot that stays still, 22 percent from its end. The shaking pushes on the air and travels to our ears as a sound wave. A set of more than sixty bronze bells made in China about 2,400 years ago can still be played.',
-    show: () => { const b = bars[2]; return [new THREE.Vector3(b.g.position.x, HANG - 0.4, 0.1)]; },
+    show: () => { const b = bars[asked && misses > 1 ? (asked === 'low' ? 0 : 4) : 2]; return [new THREE.Vector3(b.g.position.x, HANG - 0.4, 0.1)]; },
     names: [['Long bar', () => bellNow > 0.2 ? null : p.set(bars[0].g.position.x, HANG - bars[0].len * (1 - NODE) - 0.16, 0.05)], ['Short bar', () => bellNow > 0.2 ? null : p.set(bars[4].g.position.x, HANG - bars[4].len * (1 - NODE) - 0.16, 0.05)]],
     next: () => (asked || tune ? null : !heard ? 'all' : loud() && !stopped ? 'stop' : loud() ? null : 'mix'),
     view: { at: [0, TOP + 1.12, 0], w: 3.2, h: 2.3, pitch: 0.12 },
@@ -64,7 +65,7 @@ export function createChimes({ sound, say, setActions }) {
     actions: [
       { id: 'all', label: 'Play all', icon: '<path d="M8 6v28M16 6v22M24 6v16M32 6v11" stroke-width="5"/>', run: all },
       { id: 'stop', label: 'Stop sound', icon: '<path d="M12 22V10a3 3 0 0 1 6 0v8V7a3 3 0 0 1 6 0v11V9a3 3 0 0 1 6 0v15c0 8-4 12-10 12-5 0-8-3-11-8l-3-6c0-3 4-3 6 0z" fill="#ffd9b8"/>', run() { tune = null; const any = loud(); quiet(); stopped = true; say(any ? 'They stopped shaking. Shh, no sound!' : 'Shh. Nothing is shaking, so there is no sound.'); } },
-      { id: 'mix', label: 'Mix up', icon: '<path d="M5 12h6c8 0 10 16 18 16h5M5 28h6c8 0 10-16 18-16h5M30 7l5 5-5 5M30 23l5 5-5 5" stroke-width="3.500"/>', run() { tune = null; quiet(); mixUp(); asked = asked === 'low' ? 'high' : asked === 'high' ? 'low' : Math.random() < 0.5 ? 'low' : 'high'; say(asked === 'low' ? 'All mixed up! Which one sings the lowest? Tap it!' : 'All mixed up! Which one sings the highest? Tap it!'); } },
+      { id: 'mix', label: 'Mix up', icon: '<path d="M5 12h6c8 0 10 16 18 16h5M5 28h6c8 0 10-16 18-16h5M30 7l5 5-5 5M30 23l5 5-5 5" stroke-width="3.500"/>', run() { tune = null; misses = 0; quiet(); mixUp(); asked = asked === 'low' ? 'high' : asked === 'high' ? 'low' : Math.random() < 0.5 ? 'low' : 'high'; say(asked === 'low' ? 'All mixed up! Which one sings the lowest? Tap it!' : 'All mixed up! Which one sings the highest? Tap it!'); } },
       { id: 'again', label: 'Start over', icon: '<path d="M8 20a12 12 0 1 0 4-9" stroke-width="5"/><path d="M11 3v9h9" stroke-width="4"/>', run() { empty(); sound.pop(0.8); say('Back in order, long to short. Tap one!'); } },
     ],
     bars, get asked() { return asked; },
